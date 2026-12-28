@@ -1,0 +1,177 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActiveUser() {
+      return isSignedIn() && userDoc().accountStatus == 'active';
+    }
+
+    function hasRole(role) {
+      return isActiveUser() && role in userDoc().roles;
+    }
+
+    function isManagerOrAdmin() {
+      return hasRole('program_manager') || hasRole('admin');
+    }
+
+    function isLeader() {
+      return hasRole('leader');
+    }
+
+    function isSupervisor() {
+      return hasRole('supervisor');
+    }
+
+    function isEnrollmentOwner(enrollmentId) {
+      let enr = get(/databases/$(database)/documents/enrollments/$(enrollmentId)).data;
+      return enr.participantUserId == request.auth.uid;
+    }
+
+    function isAssignedSupervisor(enrollmentId) {
+      let enr = get(/databases/$(database)/documents/enrollments/$(enrollmentId)).data;
+      return isSupervisor() && request.auth.uid in enr.supervisorUserIds;
+    }
+
+    function canReadEnrollment(enrollmentId) {
+      return isManagerOrAdmin() || isLeader() || isEnrollmentOwner(enrollmentId) || isAssignedSupervisor(enrollmentId);
+    }
+
+    function canReviewEnrollment(enrollmentId) {
+      return isManagerOrAdmin() || isAssignedSupervisor(enrollmentId);
+    }
+
+    // Users & Roles
+    match /users/{userId} {
+      allow read: if isActiveUser() && (request.auth.uid == userId || isManagerOrAdmin() || isSupervisor());
+      allow create, update: if isManagerOrAdmin();
+      allow delete: if false; // Gunakan penonaktifan akun (accountStatus = 'disabled')
+    }
+
+    // Reference master data
+    match /schools/{schoolId} {
+      allow read: if isActiveUser();
+      allow write: if isManagerOrAdmin();
+    }
+
+    match /units/{unitId} {
+      allow read: if isActiveUser();
+      allow write: if isManagerOrAdmin();
+    }
+
+    match /internship_periods/{periodId} {
+      allow read: if isActiveUser();
+      allow write: if isManagerOrAdmin();
+    }
+
+    // Participants & Enrollments
+    match /participants/{participantId} {
+      allow read: if isActiveUser() && (resource.data.userId == request.auth.uid || isManagerOrAdmin() || isSupervisor() || isLeader());
+      allow write: if isManagerOrAdmin();
+    }
+
+    match /enrollments/{enrollmentId} {
+      allow read: if canReadEnrollment(enrollmentId);
+      allow write: if isManagerOrAdmin();
+    }
+
+    // Attendance & Corrections
+    match /attendance/{attendanceId} {
+      allow read: if canReadEnrollment(resource.data.enrollmentId);
+      allow create: if isActiveUser() && (
+        isEnrollmentOwner(request.resource.data.enrollmentId) ||
+        canReviewEnrollment(request.resource.data.enrollmentId)
+      );
+      allow update: if canReviewEnrollment(resource.data.enrollmentId) || (
+        isEnrollmentOwner(resource.data.enrollmentId) &&
+        resource.data.checkOutAt == null &&
+        request.resource.data.enrollmentId == resource.data.enrollmentId
+      );
+      allow delete: if false;
+    }
+
+    match /attendance_corrections/{correctionId} {
+      allow read: if canReadEnrollment(resource.data.enrollmentId);
+      allow create: if isActiveUser() && isEnrollmentOwner(request.resource.data.enrollmentId);
+      allow update: if canReviewEnrollment(resource.data.enrollmentId);
+      allow delete: if false;
+    }
+
+    // Daily Entries & Revisions
+    match /daily_entries/{entryId} {
+      allow read: if canReadEnrollment(resource.data.enrollmentId);
+      allow create: if isActiveUser() && (
+        isEnrollmentOwner(request.resource.data.enrollmentId) ||
+        canReviewEnrollment(request.resource.data.enrollmentId)
+      );
+      allow update: if (
+        isEnrollmentOwner(resource.data.enrollmentId) &&
+        resource.data.status in ['draft', 'revision_requested']
+      ) || canReviewEnrollment(resource.data.enrollmentId);
+      allow delete: if false;
+
+      match /revisions/{revisionId} {
+        allow read: if canReadEnrollment(get(/databases/$(database)/documents/daily_entries/$(entryId)).data.enrollmentId);
+        allow create: if isActiveUser();
+        allow update, delete: if false;
+      }
+    }
+
+    // Projects & Milestones
+    match /projects/{projectId} {
+      allow read: if isActiveUser();
+      allow create: if isActiveUser();
+      allow update: if isActiveUser();
+      allow delete: if false;
+
+      match /milestones/{milestoneId} {
+        allow read: if isActiveUser();
+        allow create, update: if isActiveUser();
+        allow delete: if false;
+      }
+    }
+
+    // Feedback
+    match /feedback/{feedbackId} {
+      allow read: if canReadEnrollment(resource.data.enrollmentId);
+      allow create: if canReviewEnrollment(request.resource.data.enrollmentId);
+      allow update: if canReviewEnrollment(resource.data.enrollmentId) || isEnrollmentOwner(resource.data.enrollmentId);
+      allow delete: if false;
+    }
+
+    // Reports & Versions (Leader hanya boleh membaca versi approved; perubahan lewat Cloud Function / pembimbing)
+    match /reports/{reportId} {
+      allow read: if canReadEnrollment(resource.data.enrollmentId);
+      allow create, update: if canReviewEnrollment(request.resource.data.enrollmentId);
+      allow delete: if false;
+
+      match /versions/{versionId} {
+        allow read: if canReadEnrollment(get(/databases/$(database)/documents/reports/$(reportId)).data.enrollmentId);
+        allow create, update: if canReviewEnrollment(get(/databases/$(database)/documents/reports/$(reportId)).data.enrollmentId);
+        allow delete: if false;
+      }
+    }
+
+    // AI Drafts (Selalu sebagai draf pembantu, wajib ada peninjauan manusia)
+    match /ai_drafts/{draftId} {
+      allow read: if canReviewEnrollment(resource.data.enrollmentId);
+      allow create, update: if canReviewEnrollment(request.resource.data.enrollmentId);
+      allow delete: if false;
+    }
+
+    // Audit Logs (Append-only, tidak boleh diubah atau dihapus)
+    match /audit_logs/{logId} {
+      allow read: if isManagerOrAdmin() || isLeader();
+      allow create: if isActiveUser();
+      allow update, delete: if false;
+    }
+  }
+}

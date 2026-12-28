@@ -1,0 +1,515 @@
+import React, { useState } from 'react';
+import {
+  Plus,
+  CheckCircle2,
+  ExternalLink,
+  ChevronDown,
+  ChevronUp,
+  ImagePlus,
+  Link2,
+  Save,
+  UserRound,
+  Users,
+} from 'lucide-react';
+import { usePkl } from '../context/PklContext';
+import {
+  MILESTONE_STATUS_META,
+  PROJECT_STATUS_META,
+  formatDateId,
+  formatDateTimeWib,
+} from '../utils/formatters';
+import { StatusBadge } from '../components/StatusBadge';
+import { MilestoneStatus } from '../../domain/models/domain';
+
+export const ProyekPage: React.FC = () => {
+  const {
+    state,
+    visibleEnrollments,
+    canReviewAny,
+    isReadOnlyLeader,
+    createProject,
+    updateProjectDocumentation,
+    updateMilestoneStatus,
+  } = usePkl();
+
+  const [showCreate, setShowCreate] = useState(false);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [unitId, setUnitId] = useState(state.units[0]?.id ?? '');
+  const [targetEndDate, setTargetEndDate] = useState('2026-12-29');
+  const [firstMilestoneTitle, setFirstMilestoneTitle] = useState('');
+  const [newEvidenceUrl, setNewEvidenceUrl] = useState('');
+
+  const [expandedProjectId, setExpandedProjectId] = useState<string | null>(null);
+  const [docLinks, setDocLinks] = useState<Record<string, string>>({});
+  const [docNotes, setDocNotes] = useState<Record<string, string>>({});
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const visibleIds = new Set(visibleEnrollments.map((e) => e.id));
+  const projects = state.projects.filter(
+    (p) =>
+      canReviewAny ||
+      isReadOnlyLeader ||
+      p.memberEnrollmentIds.some((id) => visibleIds.has(id))
+  );
+
+  const handleCreate = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    createProject({
+      title: title.trim(),
+      description: description.trim() || undefined,
+      unitId,
+      targetEndDate,
+      memberEnrollmentIds: visibleEnrollments.slice(0, 2).map((en) => en.id),
+      evidenceUrl: newEvidenceUrl.trim() || undefined,
+      firstMilestoneTitle: firstMilestoneTitle.trim() || undefined,
+      firstMilestoneDueDate: targetEndDate,
+    });
+    setTitle('');
+    setDescription('');
+    setFirstMilestoneTitle('');
+    setNewEvidenceUrl('');
+    setShowCreate(false);
+  };
+
+  const handleSaveDoc = (projectId: string, currentUrl?: string, currentNote?: string) => {
+    updateProjectDocumentation(projectId, {
+      evidenceUrl: (docLinks[projectId] ?? currentUrl ?? '').trim(),
+      documentationNote: (docNotes[projectId] ?? currentNote ?? '').trim(),
+    });
+  };
+
+  const handleScreenshotUpload = (
+    projectId: string,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    setUploadError(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setUploadError('Berkas harus berupa gambar (PNG, JPG, WebP).');
+      return;
+    }
+    if (file.size > 1.5 * 1024 * 1024) {
+      setUploadError('Ukuran foto screenshot maksimal 1,5 MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        updateProjectDocumentation(projectId, {
+          newScreenshot: { name: file.name, dataUrl: reader.result },
+        });
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-[#0F172A]">
+            Proyek & Milestone
+          </h1>
+          <p className="mt-1 text-sm text-[#475569]">
+            Daftar proyek peserta PKL, detail informasi, dokumentasi GitHub/screenshot, serta milestone.
+          </p>
+        </div>
+
+        {!isReadOnlyLeader && (
+          <button
+            type="button"
+            onClick={() => setShowCreate((v) => !v)}
+            className="inline-flex items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1E40AF]"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Buat Proyek Baru</span>
+          </button>
+        )}
+      </div>
+
+      {showCreate && (
+        <form
+          onSubmit={handleCreate}
+          className="rounded-xl border border-[#E2E8F0] bg-white p-5 space-y-4"
+        >
+          <h2 className="text-base font-semibold text-[#0F172A]">Tambah Proyek PKL</h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-medium text-[#475569]">Judul Proyek</label>
+              <input
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Contoh: Dashboard Monitoring Jaringan OPD"
+                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#475569]">Bidang</label>
+              <select
+                value={unitId}
+                onChange={(e) => setUnitId(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+              >
+                {state.units.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#475569]">Milestone Awal</label>
+              <input
+                value={firstMilestoneTitle}
+                onChange={(e) => setFirstMilestoneTitle(e.target.value)}
+                placeholder="Contoh: Penyusunan rancangan antarmuka"
+                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#475569]">Target Selesai</label>
+              <input
+                type="date"
+                value={targetEndDate}
+                onChange={(e) => setTargetEndDate(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-medium text-[#475569]">
+                Tautan GitHub / Repositori (Opsional)
+              </label>
+              <input
+                type="url"
+                value={newEvidenceUrl}
+                onChange={(e) => setNewEvidenceUrl(e.target.value)}
+                placeholder="https://github.com/..."
+                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-[#475569]">Ringkasan Tujuan</label>
+            <textarea
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowCreate(false)}
+              className="rounded-lg border border-[#E2E8F0] px-4 py-2 text-sm font-medium text-[#475569]"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              className="rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1E40AF]"
+            >
+              Simpan Proyek
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="space-y-5">
+        {projects.map((proj) => {
+          const pm = PROJECT_STATUS_META[proj.status];
+          const memberNames = proj.memberEnrollmentIds
+            .map((id) => state.enrollments.find((e) => e.id === id)?.participantName)
+            .filter((name): name is string => Boolean(name));
+          const supervisor = state.users.find((u) => u.id === proj.supervisorUserId);
+          const isExpanded = expandedProjectId === proj.id;
+          const completedMs = proj.milestones.filter((m) => m.status === 'completed').length;
+
+          return (
+            <section
+              key={proj.id}
+              className="rounded-xl border border-[#E2E8F0] bg-white overflow-hidden"
+            >
+              <div className="border-b border-[#E2E8F0] p-5">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-lg font-semibold text-[#0F172A]">{proj.title}</h2>
+                    <p className="mt-1 text-sm text-[#475569]">{proj.description || '-'}</p>
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#64748B]">
+                      <span>{proj.unitName}</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="h-3.5 w-3.5" />
+                        <span>Peserta PKL:</span>
+                        <span className="font-medium text-[#475569]">
+                          {memberNames.join(', ') || 'Belum ditentukan'}
+                        </span>
+                      </span>
+                      {proj.targetEndDate && (
+                        <span className="tabular-nums">
+                          Target: {formatDateId(proj.targetEndDate)}
+                        </span>
+                      )}
+                      {proj.evidenceUrl && (
+                        <a
+                          href={proj.evidenceUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 font-medium text-[#1D4ED8] hover:underline"
+                        >
+                          <span>Repositori / GitHub</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <StatusBadge label={pm.label} badgeClass={pm.badgeClass} />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedProjectId(isExpanded ? null : proj.id)
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-slate-100"
+                    >
+                      <span>{isExpanded ? 'Tutup Detail' : 'Detail & Dokumentasi'}</span>
+                      {isExpanded ? (
+                        <ChevronUp className="h-3.5 w-3.5" />
+                      ) : (
+                        <ChevronDown className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Detail & Dokumentasi Proyek */}
+              {isExpanded && (
+                <div className="border-b border-[#E2E8F0] bg-[#F8FAFC] p-5 space-y-4">
+                  <div className="grid grid-cols-1 gap-4 rounded-lg border border-[#E2E8F0] bg-white p-4 text-xs sm:grid-cols-4">
+                    <div>
+                      <div className="text-[#64748B]">Pembimbing Proyek</div>
+                      <div className="mt-0.5 font-semibold text-[#0F172A]">
+                        {supervisor?.fullName ?? '-'}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[#64748B]">Tanggal Mulai</div>
+                      <div className="mt-0.5 font-semibold tabular-nums text-[#0F172A]">
+                        {formatDateId(proj.startDate)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[#64748B]">Progres Milestone</div>
+                      <div className="mt-0.5 font-semibold tabular-nums text-[#0F172A]">
+                        {completedMs} / {proj.milestones.length} selesai
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[#64748B]">Terakhir Diperbarui</div>
+                      <div className="mt-0.5 font-semibold tabular-nums text-[#0F172A]">
+                        {formatDateTimeWib(proj.updatedAt)}
+                      </div>
+                    </div>
+                  </div>
+
+                  {!isReadOnlyLeader && (
+                    <div className="rounded-lg border border-[#E2E8F0] bg-white p-4 space-y-3">
+                      <h3 className="text-sm font-semibold text-[#0F172A]">
+                        Dokumentasi Proyek (GitHub & Foto Screenshot)
+                      </h3>
+                      {uploadError && (
+                        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                          {uploadError}
+                        </div>
+                      )}
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                          <label className="flex items-center gap-1.5 text-xs font-medium text-[#475569]">
+                            <Link2 className="h-3.5 w-3.5" />
+                            <span>Tautan GitHub / Repositori / Demo</span>
+                          </label>
+                          <input
+                            type="url"
+                            value={docLinks[proj.id] ?? proj.evidenceUrl ?? ''}
+                            onChange={(e) =>
+                              setDocLinks({ ...docLinks, [proj.id]: e.target.value })
+                            }
+                            placeholder="https://github.com/..."
+                            className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="flex items-center gap-1.5 text-xs font-medium text-[#475569]">
+                            <ImagePlus className="h-3.5 w-3.5" />
+                            <span>Unggah Foto Screenshot (maks. 1,5 MB)</span>
+                          </label>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => handleScreenshotUpload(proj.id, e)}
+                            className="mt-1 block w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs text-[#475569] file:mr-3 file:rounded-md file:border-0 file:bg-[#EFF6FF] file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-[#1D4ED8]"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-medium text-[#475569]">
+                          Catatan Dokumentasi / Cara Menjalankan
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={docNotes[proj.id] ?? proj.documentationNote ?? ''}
+                          onChange={(e) =>
+                            setDocNotes({ ...docNotes, [proj.id]: e.target.value })
+                          }
+                          placeholder="Tuliskan ringkasan fitur, branch GitHub, atau keterangan screenshot..."
+                          className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                        />
+                      </div>
+                      <div className="flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleSaveDoc(proj.id, proj.evidenceUrl, proj.documentationNote)
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#1E40AF]"
+                        >
+                          <Save className="h-3.5 w-3.5" />
+                          <span>Simpan Dokumentasi</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Galeri Screenshot */}
+                  {proj.screenshots && proj.screenshots.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="text-xs font-semibold text-[#0F172A]">
+                        Lampiran Screenshot ({proj.screenshots.length})
+                      </div>
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {proj.screenshots.map((scr) => (
+                          <div
+                            key={scr.id}
+                            className="overflow-hidden rounded-lg border border-[#E2E8F0] bg-white"
+                          >
+                            <img
+                              src={scr.dataUrl}
+                              alt={scr.name}
+                              className="h-40 w-full object-cover"
+                            />
+                            <div className="px-3 py-2 text-xs text-[#475569] truncate">
+                              {scr.name}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="p-5">
+                {proj.milestones.map((ms, idx) => {
+                  const mm = MILESTONE_STATUS_META[ms.status];
+                  const assigneeName = ms.assigneeEnrollmentId
+                    ? state.enrollments.find(
+                        (enrollment) => enrollment.id === ms.assigneeEnrollmentId
+                      )?.participantName
+                    : undefined;
+                  const isLast = idx === proj.milestones.length - 1;
+                  const dotColor =
+                    ms.status === 'completed'
+                      ? 'bg-emerald-600 ring-emerald-100'
+                      : ms.status === 'overdue'
+                        ? 'bg-rose-600 ring-rose-100'
+                        : ms.status === 'in_progress' || ms.status === 'in_review'
+                          ? 'bg-[#1D4ED8] ring-blue-100'
+                          : 'bg-slate-300 ring-slate-100';
+
+                  return (
+                    <div key={ms.id} className="flex gap-3.5">
+                      {/* Garis penghubung vertikal ala LinkedIn */}
+                      <div className="flex w-5 shrink-0 flex-col items-center">
+                        <span
+                          className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ring-4 ${dotColor}`}
+                        />
+                        {!isLast && (
+                          <span className="my-1.5 w-0.5 flex-1 rounded-full bg-slate-200" />
+                        )}
+                      </div>
+
+                      {/* Konten Milestone */}
+                      <div
+                        className={`flex flex-1 flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between ${
+                          isLast ? 'pb-0' : 'pb-6'
+                        }`}
+                      >
+                        <div className="space-y-1">
+                          <div className="text-sm font-semibold text-[#0F172A]">
+                            {ms.title}
+                          </div>
+                          <div className="text-xs text-[#64748B]">
+                            {ms.completionCriteria || 'Belum ada kriteria selesai'}
+                          </div>
+                          <div className="text-xs tabular-nums text-[#64748B]">
+                            Tenggat: {formatDateId(ms.dueDate)}
+                          </div>
+                          <div className="inline-flex items-center gap-1 text-xs text-[#64748B]">
+                            <UserRound className="h-3.5 w-3.5" />
+                            <span>Penanggung jawab:</span>
+                            <span className="font-medium text-[#475569]">
+                              {assigneeName || 'Belum ditentukan'}
+                            </span>
+                          </div>
+                          {ms.lastUpdateNote && (
+                            <div className="pt-0.5 text-xs text-[#475569]">
+                              • {ms.lastUpdateNote}
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-2">
+                          <StatusBadge label={mm.label} badgeClass={mm.badgeClass} />
+                          {!isReadOnlyLeader && (
+                            <select
+                              aria-label={`Ubah status milestone ${ms.title}`}
+                              value={ms.status}
+                              onChange={(e) =>
+                                updateMilestoneStatus(
+                                  proj.id,
+                                  ms.id,
+                                  e.target.value as MilestoneStatus
+                                )
+                              }
+                              className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-xs"
+                            >
+                              <option value="planned">Direncanakan</option>
+                              <option value="in_progress">Berjalan</option>
+                              <option value="in_review">Menunggu Tinjauan</option>
+                              <option value="completed">Selesai</option>
+                              <option value="overdue">Terlambat</option>
+                            </select>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+                {proj.milestones.length === 0 && (
+                  <div className="text-center text-xs text-[#64748B] py-2">
+                    Belum ada milestone pada proyek ini.
+                  </div>
+                )}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+};

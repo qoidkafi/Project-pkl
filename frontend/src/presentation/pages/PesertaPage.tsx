@@ -1,0 +1,423 @@
+import React, { useMemo, useState } from 'react';
+import { Search, Plus, ArrowLeft, Calendar, Building2, UserCheck } from 'lucide-react';
+import { usePkl } from '../context/PklContext';
+import {
+  ATTENDANCE_STATUS_META,
+  DAILY_STATUS_META,
+  ENROLLMENT_STATUS_META,
+  calcCalendarDaysElapsed,
+  formatDateId,
+  formatTimeWib,
+} from '../utils/formatters';
+import { StatusBadge } from '../components/StatusBadge';
+
+interface PesertaPageProps {
+  selectedEnrollmentId: string | null;
+  onSelectEnrollment: (id: string | null) => void;
+}
+
+export const PesertaPage: React.FC<PesertaPageProps> = ({
+  selectedEnrollmentId,
+  onSelectEnrollment,
+}) => {
+  const { state, visibleEnrollments, canManageProgram, addParticipantEnrollment } = usePkl();
+  const [query, setQuery] = useState('');
+  const [unitFilter, setUnitFilter] = useState('all');
+  const [showAddForm, setShowAddForm] = useState(false);
+
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [schoolId, setSchoolId] = useState(state.schools[0]?.id ?? '');
+  const [studyProgram, setStudyProgram] = useState('');
+  const [unitId, setUnitId] = useState(state.units[0]?.id ?? '');
+  const supervisors = state.users.filter((u) => u.roles.includes('supervisor'));
+  const [supervisorUserId, setSupervisorUserId] = useState(supervisors[0]?.id ?? '');
+  const activePeriod = state.periods.find((p) => p.status === 'active') ?? state.periods[0];
+
+  const filtered = useMemo(() => {
+    return visibleEnrollments.filter((e) => {
+      if (unitFilter !== 'all' && e.unitId !== unitFilter) return false;
+      if (query.trim()) {
+        const q = query.toLowerCase();
+        return (
+          e.participantName.toLowerCase().includes(q) ||
+          e.schoolName.toLowerCase().includes(q) ||
+          e.studyProgram.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [visibleEnrollments, unitFilter, query]);
+
+  const selected = visibleEnrollments.find((e) => e.id === selectedEnrollmentId);
+
+  const handleAdd = (ev: React.FormEvent) => {
+    ev.preventDefault();
+    if (!fullName.trim() || !email.trim() || !activePeriod) return;
+    addParticipantEnrollment({
+      fullName: fullName.trim(),
+      email: email.trim(),
+      schoolId,
+      studyProgram: studyProgram.trim() || 'Umum',
+      periodId: activePeriod.id,
+      unitId,
+      supervisorUserId,
+      startDate: activePeriod.startDate,
+      endDate: activePeriod.endDate,
+    });
+    setFullName('');
+    setEmail('');
+    setStudyProgram('');
+    setShowAddForm(false);
+  };
+
+  if (selected) {
+    const days = calcCalendarDaysElapsed(selected.startDate, selected.endDate);
+    const attList = state.attendance.filter((a) => a.enrollmentId === selected.id);
+    const presentDays = attList.filter(
+      (a) => a.status === 'present' || a.status === 'late'
+    ).length;
+    const entries = state.dailyEntries.filter((d) => d.enrollmentId === selected.id);
+    const projects = state.projects.filter((p) =>
+      p.memberEnrollmentIds.includes(selected.id)
+    );
+    const meta = ENROLLMENT_STATUS_META[selected.status];
+
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => onSelectEnrollment(null)}
+            className="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-sm font-medium text-[#0F172A] hover:bg-slate-50"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Kembali ke Daftar Peserta</span>
+          </button>
+          <StatusBadge label={meta.label} badgeClass={meta.badgeClass} />
+        </div>
+
+        <div className="rounded-xl border border-[#E2E8F0] bg-white p-6">
+          <h1 className="text-xl font-semibold text-[#0F172A]">
+            {selected.participantName}
+          </h1>
+          <p className="mt-1 text-sm text-[#475569]">
+            {selected.schoolName} — {selected.studyProgram} ({selected.participantEmail})
+          </p>
+
+          <div className="mt-5 grid grid-cols-1 gap-4 border-t border-[#E2E8F0] pt-5 sm:grid-cols-3">
+            <div className="flex items-start gap-2.5">
+              <Building2 className="mt-0.5 h-4 w-4 text-[#64748B]" />
+              <div>
+                <div className="text-xs text-[#64748B]">Unit Penempatan</div>
+                <div className="text-sm font-medium text-[#0F172A]">{selected.unitName}</div>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5">
+              <UserCheck className="mt-0.5 h-4 w-4 text-[#64748B]" />
+              <div>
+                <div className="text-xs text-[#64748B]">Pembimbing</div>
+                <div className="text-sm font-medium text-[#0F172A]">
+                  {selected.supervisorNames.join(', ') || '-'}
+                </div>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5">
+              <Calendar className="mt-0.5 h-4 w-4 text-[#64748B]" />
+              <div>
+                <div className="text-xs text-[#64748B]">Masa PKL</div>
+                <div className="text-sm font-medium tabular-nums text-[#0F172A]">
+                  {formatDateId(selected.startDate)} s.d. {formatDateId(selected.endDate)}
+                </div>
+                <div className="mt-0.5 text-xs tabular-nums text-[#64748B]">
+                  {days.elapsed} dari {days.total} hari kalender • {presentDays} hari kehadiran tercatat
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="rounded-xl border border-[#E2E8F0] bg-white">
+            <div className="border-b border-[#E2E8F0] px-5 py-3.5">
+              <h2 className="text-sm font-semibold text-[#0F172A]">Riwayat Kehadiran</h2>
+            </div>
+            <div className="divide-y divide-[#E2E8F0]">
+              {attList.map((a) => {
+                const am = ATTENDANCE_STATUS_META[a.status];
+                return (
+                  <div key={a.id} className="flex items-center justify-between px-5 py-3">
+                    <div>
+                      <div className="text-sm font-medium tabular-nums text-[#0F172A]">
+                        {formatDateId(a.attendanceDate)}
+                      </div>
+                      <div className="text-xs tabular-nums text-[#64748B]">
+                        Masuk: {formatTimeWib(a.checkInAt)} • Pulang: {formatTimeWib(a.checkOutAt)}
+                      </div>
+                    </div>
+                    <StatusBadge label={am.label} badgeClass={am.badgeClass} />
+                  </div>
+                );
+              })}
+              {attList.length === 0 && (
+                <div className="px-5 py-6 text-center text-sm text-[#64748B]">
+                  Belum ada catatan kehadiran.
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#E2E8F0] bg-white">
+            <div className="border-b border-[#E2E8F0] px-5 py-3.5">
+              <h2 className="text-sm font-semibold text-[#0F172A]">
+                Progres Harian & Proyek ({projects.length} proyek)
+              </h2>
+            </div>
+            <div className="divide-y divide-[#E2E8F0]">
+              {entries.map((d) => {
+                const dm = DAILY_STATUS_META[d.status];
+                return (
+                  <div key={d.id} className="px-5 py-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-medium tabular-nums text-[#64748B]">
+                        {formatDateId(d.activityDate)}
+                      </span>
+                      <StatusBadge label={dm.label} badgeClass={dm.badgeClass} />
+                    </div>
+                    <p className="mt-1 text-sm text-[#0F172A]">{d.activity}</p>
+                  </div>
+                );
+              })}
+              {entries.length === 0 && (
+                <div className="px-5 py-6 text-center text-sm text-[#64748B]">
+                  Belum ada catatan progres harian.
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-[#0F172A]">
+            Data Peserta PKL
+          </h1>
+          <p className="mt-1 text-sm text-[#475569]">
+            Daftar peserta, asal sekolah/kampus, penempatan bidang, serta lama masa PKL.
+          </p>
+        </div>
+
+        {canManageProgram && (
+          <button
+            type="button"
+            onClick={() => setShowAddForm((v) => !v)}
+            className="inline-flex items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1E40AF]"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Tambah Peserta</span>
+          </button>
+        )}
+      </div>
+
+      {showAddForm && canManageProgram && (
+        <form
+          onSubmit={handleAdd}
+          className="rounded-xl border border-[#E2E8F0] bg-white p-5 space-y-4"
+        >
+          <h2 className="text-base font-semibold text-[#0F172A]">
+            Daftarkan Peserta Baru ({activePeriod?.name})
+          </h2>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+              <label className="block text-xs font-medium text-[#475569]">Nama Lengkap</label>
+              <input
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Contoh: Raka Pratama"
+                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#475569]">Email Akun</label>
+              <input
+                required
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="nama@sekolah.sch.id"
+                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#475569]">Asal Sekolah / Kampus</label>
+              <select
+                value={schoolId}
+                onChange={(e) => setSchoolId(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+              >
+                {state.schools.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#475569]">Program Keahlian / Prodi</label>
+              <input
+                required
+                value={studyProgram}
+                onChange={(e) => setStudyProgram(e.target.value)}
+                placeholder="Contoh: Teknik Komputer & Jaringan"
+                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#475569]">Bidang Penempatan</label>
+              <select
+                value={unitId}
+                onChange={(e) => setUnitId(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+              >
+                {state.units.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#475569]">Pembimbing</label>
+              <select
+                value={supervisorUserId}
+                onChange={(e) => setSupervisorUserId(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+              >
+                {supervisors.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.fullName}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowAddForm(false)}
+              className="rounded-lg border border-[#E2E8F0] px-4 py-2 text-sm font-medium text-[#475569] hover:bg-slate-50"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              className="rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1E40AF]"
+            >
+              Simpan Peserta
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Search & Filter */}
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[#64748B]" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari nama peserta, sekolah, atau jurusan..."
+            className="w-full rounded-lg border border-[#E2E8F0] bg-white py-2 pl-9 pr-3 text-sm"
+          />
+        </div>
+        <select
+          value={unitFilter}
+          onChange={(e) => setUnitFilter(e.target.value)}
+          className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm"
+        >
+          <option value="all">Semua Bidang</option>
+          {state.units.map((u) => (
+            <option key={u.id} value={u.id}>
+              {u.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Table */}
+      <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-[#E2E8F0] text-left text-sm">
+            <thead className="bg-[#F8FAFC] text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+              <tr>
+                <th className="px-5 py-3">Peserta</th>
+                <th className="px-5 py-3">Asal & Jurusan</th>
+                <th className="px-5 py-3">Unit & Pembimbing</th>
+                <th className="px-5 py-3">Masa PKL (Kalender)</th>
+                <th className="px-5 py-3">Status</th>
+                <th className="px-5 py-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E2E8F0]">
+              {filtered.map((enr) => {
+                const days = calcCalendarDaysElapsed(enr.startDate, enr.endDate);
+                const meta = ENROLLMENT_STATUS_META[enr.status];
+                return (
+                  <tr key={enr.id} className="hover:bg-slate-50/70">
+                    <td className="px-5 py-3.5 font-medium text-[#0F172A]">
+                      {enr.participantName}
+                    </td>
+                    <td className="px-5 py-3.5 text-[#475569]">
+                      <div>{enr.schoolName}</div>
+                      <div className="text-xs text-[#64748B]">{enr.studyProgram}</div>
+                    </td>
+                    <td className="px-5 py-3.5 text-[#475569]">
+                      <div>{enr.unitName}</div>
+                      <div className="text-xs text-[#64748B]">
+                        Pembimbing: {enr.supervisorNames.join(', ')}
+                      </div>
+                    </td>
+                    <td className="px-5 py-3.5 tabular-nums text-[#475569]">
+                      <div>
+                        {days.elapsed} / {days.total} hari
+                      </div>
+                      <div className="text-xs text-[#64748B]">
+                        {formatDateId(enr.startDate)} – {formatDateId(enr.endDate)}
+                      </div>
+                    </td>
+                    <td className="px-5 py-3.5">
+                      <StatusBadge label={meta.label} badgeClass={meta.badgeClass} />
+                    </td>
+                    <td className="px-5 py-3.5 text-right">
+                      <button
+                        type="button"
+                        onClick={() => onSelectEnrollment(enr.id)}
+                        className="font-medium text-[#1D4ED8] hover:underline"
+                      >
+                        Buka Profil
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+              {filtered.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-5 py-8 text-center text-[#64748B]">
+                    Tidak ada peserta yang sesuai dengan filter.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+};

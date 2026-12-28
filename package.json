@@ -1,0 +1,14 @@
+{
+  "name": "pkl-kominfo-bojonegoro",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build && npm --prefix functions run build",
+    "frontend:install": "npm --prefix frontend install",
+    "functions:install": "npm --prefix functions install",
+    "install:all": "npm --prefix frontend install && npm --prefix functions install",
+    "functions:build": "npm --prefix functions run build",
+    "emulators": "firebase emulators:start"
+  }
+}

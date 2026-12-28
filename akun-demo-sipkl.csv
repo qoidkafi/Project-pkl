@@ -1,0 +1,9 @@
+nama_lengkap,email,kata_sandi,peran,unit_penempatan,status_akun
+"Rina Kusumawati, S.Kom.",pengelola.pkl@bojonegorokab.go.id,KominfoBjn#2026,program_manager,Sekretariat Program PKL,active
+"Budi Santoso, S.T.",budi.santoso@bojonegorokab.go.id,Pembimbing#App2026,supervisor,Bidang Aplikasi & Informatika,active
+"Dewi Lestari, S.I.Kom.",dewi.lestari@bojonegorokab.go.id,Pembimbing#Ikp2026,supervisor,Bidang Informasi & Komunikasi Publik,active
+Ahmad Fauzi,ahmad.fauzi@smkn1bjn.sch.id,Peserta#Pkl01,participant,Bidang Aplikasi & Informatika,active
+Siti Nurhaliza,siti.nurhaliza@unigoro.ac.id,Peserta#Pkl02,participant,Bidang Aplikasi & Informatika,active
+Dimas Pratama,dimas.pratama@smkn2bjn.sch.id,Peserta#Pkl03,participant,Bidang Informasi & Komunikasi Publik,active
+"Drs. Hendra Wijaya, M.Si.",kepala.dinas@bojonegorokab.go.id,Pimpinan#Bjn2026,leader,Pimpinan Dinas Kominfo,active
+Bagas Prasetyo (Admin TI),admin.ti@bojonegorokab.go.id,AdminTi#Kominfo2026,admin,Administrator Teknis,active

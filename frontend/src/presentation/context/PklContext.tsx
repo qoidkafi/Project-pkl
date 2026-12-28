@@ -1,0 +1,976 @@
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  AiDraft,
+  AppDatabaseState,
+  AttendanceCorrection,
+  AttendanceRecord,
+  AttendanceStatus,
+  DailyEntry,
+  Enrollment,
+  FeedbackItem,
+  InternshipPeriod,
+  MilestoneStatus,
+  ParticipantReport,
+  Project,
+  ReportSourceRef,
+  RoleCode,
+  UserAccount,
+} from '../../domain/models/domain';
+import { DemoDataFactory } from '../../infrastructure/demo/seedData';
+import { firebaseClient } from '../../infrastructure/firebase/FirebaseClient';
+import { localStateRepository } from '../../infrastructure/repositories/LocalStateRepository';
+import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { collection, doc, getDocs, setDoc } from 'firebase/firestore';
+import { AccessPolicy } from '../../application/services/AccessPolicy';
+import { AiDraftService } from '../../application/services/AiDraftService';
+import { AuditLogService } from '../../application/services/AuditLogService';
+
+const { auth, db, isConfigured: isFirebaseConfigured, apiBaseUrl } = firebaseClient;
+const AUTH_SESSION_KEY = 'sipkl_kominfo_bjn_auth_uid';
+
+// Kredensial khusus Mode Demo Lokal (sinkron dengan akun-demo-sipkl.csv).
+// Pada mode Firebase produksi, autentikasi ditangani sepenuhnya oleh Firebase Auth.
+const DEMO_PASSWORDS: Record<string, string> = {
+  'pengelola.pkl@bojonegorokab.go.id': 'KominfoBjn#2026',
+  'budi.santoso@bojonegorokab.go.id': 'Pembimbing#App2026',
+  'dewi.lestari@bojonegorokab.go.id': 'Pembimbing#Ikp2026',
+  'ahmad.fauzi@smkn1bjn.sch.id': 'Peserta#Pkl01',
+  'siti.nurhaliza@unigoro.ac.id': 'Peserta#Pkl02',
+  'dimas.pratama@smkn2bjn.sch.id': 'Peserta#Pkl03',
+  'kepala.dinas@bojonegorokab.go.id': 'Pimpinan#Bjn2026',
+  'admin.ti@bojonegorokab.go.id': 'AdminTi#Kominfo2026',
+};
+
+interface PklContextValue {
+  state: AppDatabaseState;
+  currentUser: UserAccount;
+  isAuthenticated: boolean;
+  activeRole: RoleCode;
+  isFirebaseMode: boolean;
+  login: (email: string, password: string) => Promise<{ ok: boolean; message?: string }>;
+  logout: () => Promise<void>;
+  setCurrentUserById: (userId: string) => void;
+  visibleEnrollments: Enrollment[];
+  canManageProgram: boolean;
+  canReviewAny: boolean;
+  isReadOnlyLeader: boolean;
+  // Actions
+  checkIn: (enrollmentId: string, status?: AttendanceStatus) => Promise<{ ok: boolean; message: string }>;
+  checkOut: (attendanceId: string) => Promise<{ ok: boolean; message: string }>;
+  requestAttendanceCorrection: (input: {
+    enrollmentId: string;
+    attendanceId: string | null;
+    attendanceDate: string;
+    reason: string;
+    requestedCheckInAt: string | null;
+    requestedCheckOutAt: string | null;
+    requestedStatus: AttendanceStatus;
+  }) => void;
+  reviewAttendanceCorrection: (
+    correctionId: string,
+    decision: 'approved' | 'rejected',
+    reviewNote?: string
+  ) => void;
+  saveDailyEntry: (input: {
+    id?: string;
+    enrollmentId: string;
+    projectId?: string;
+    activityDate: string;
+    activity: string;
+    result?: string;
+    obstacles?: string;
+    nextPlan?: string;
+    evidenceUrl?: string;
+    submit: boolean;
+  }) => void;
+  reviewDailyEntry: (
+    entryId: string,
+    status: 'approved' | 'revision_requested',
+    reviewNote?: string
+  ) => void;
+  createProject: (input: {
+    title: string;
+    description?: string;
+    unitId: string;
+    startDate?: string;
+    targetEndDate?: string;
+    memberEnrollmentIds: string[];
+    evidenceUrl?: string;
+    documentationNote?: string;
+    firstMilestoneTitle?: string;
+    firstMilestoneDueDate?: string;
+  }) => void;
+  updateProjectDocumentation: (
+    projectId: string,
+    input: {
+      evidenceUrl?: string;
+      documentationNote?: string;
+      newScreenshot?: { name: string; dataUrl: string };
+    }
+  ) => void;
+  updateMilestoneStatus: (
+    projectId: string,
+    milestoneId: string,
+    status: MilestoneStatus,
+    note?: string,
+    evidenceUrl?: string
+  ) => void;
+  addFeedback: (input: {
+    enrollmentId: string;
+    projectId?: string;
+    body: string;
+  }) => void;
+  generateAiDraft: (input: {
+    enrollmentId: string;
+    rangeStart: string;
+    rangeEnd: string;
+    purpose: string;
+  }) => Promise<AiDraft>;
+  createReportVersion: (input: {
+    enrollmentId: string;
+    rangeStart: string;
+    rangeEnd: string;
+    body: string;
+    attachmentName?: string;
+    attachmentDataUrl?: string;
+    aiDraftId?: string;
+    sources: ReportSourceRef[];
+  }) => void;
+  approveReportVersion: (
+    reportId: string,
+    versionId: string,
+    reviewNote?: string
+  ) => void;
+  requestReportRevision: (
+    reportId: string,
+    versionId: string,
+    reviewNote: string
+  ) => void;
+  addPeriod: (input: {
+    name: string;
+    startDate: string;
+    endDate: string;
+    workStartTime: string;
+    workEndTime: string;
+  }) => void;
+  addParticipantEnrollment: (input: {
+    fullName: string;
+    email: string;
+    schoolId: string;
+    studyProgram: string;
+    periodId: string;
+    unitId: string;
+    supervisorUserId: string;
+    startDate: string;
+    endDate: string;
+  }) => void;
+  resetDemoData: () => void;
+}
+
+const PklContext = createContext<PklContextValue | null>(null);
+
+export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [state, setState] = useState<AppDatabaseState>(() =>
+    localStateRepository.load(DemoDataFactory.create)
+  );
+  const [currentUserId, setCurrentUserId] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(AUTH_SESSION_KEY);
+    } catch {
+      return null;
+    }
+  });
+
+  useEffect(() => {
+    localStateRepository.save(state);
+  }, [state]);
+
+  useEffect(() => {
+    try {
+      if (currentUserId) {
+        localStorage.setItem(AUTH_SESSION_KEY, currentUserId);
+      } else {
+        localStorage.removeItem(AUTH_SESSION_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [currentUserId]);
+
+  // Jika Firebase dikonfigurasi, sinkronkan pembacaan awal dari Firestore bila tersedia
+  useEffect(() => {
+    if (!isFirebaseConfigured || !db) return;
+    let active = true;
+    (async () => {
+      try {
+        const snap = await getDocs(collection(db!, 'enrollments'));
+        if (active && !snap.empty) {
+          const remoteEnrollments = snap.docs.map((d) => ({ id: d.id, ...d.data() })) as Enrollment[];
+          setState((prev) => ({ ...prev, enrollments: remoteEnrollments }));
+        }
+      } catch {
+        // Fallback ke state lokal jika aturan Firestore belum mengizinkan baca anonim
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const currentUser = useMemo(() => {
+    return state.users.find((u) => u.id === currentUserId) ?? state.users[0];
+  }, [state.users, currentUserId]);
+
+  const isAuthenticated = Boolean(
+    currentUserId && state.users.some((u) => u.id === currentUserId)
+  );
+
+  const login = async (
+    email: string,
+    password: string
+  ): Promise<{ ok: boolean; message?: string }> => {
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (isFirebaseConfigured && auth) {
+      try {
+        const cred = await signInWithEmailAndPassword(auth, normalizedEmail, password);
+        const matched = state.users.find(
+          (u) => u.email.toLowerCase() === normalizedEmail
+        );
+        setCurrentUserId(matched?.id ?? cred.user.uid);
+        return { ok: true };
+      } catch {
+        return { ok: false, message: 'Email atau kata sandi Firebase tidak valid.' };
+      }
+    }
+
+    const user = state.users.find((u) => u.email.toLowerCase() === normalizedEmail);
+    if (!user) {
+      return { ok: false, message: 'Email tidak terdaftar pada sistem.' };
+    }
+    if (user.accountStatus !== 'active') {
+      return { ok: false, message: 'Akun dinonaktifkan. Hubungi Administrator Teknis.' };
+    }
+    const expectedPassword = DEMO_PASSWORDS[normalizedEmail];
+    if (!expectedPassword || password !== expectedPassword) {
+      return { ok: false, message: 'Kata sandi tidak sesuai.' };
+    }
+
+    setCurrentUserId(user.id);
+    return { ok: true };
+  };
+
+  const logout = async () => {
+    if (isFirebaseConfigured && auth) {
+      try {
+        await signOut(auth);
+      } catch {
+        // ignore
+      }
+    }
+    setCurrentUserId(null);
+  };
+
+  const accessPolicy = useMemo(() => new AccessPolicy(currentUser), [currentUser]);
+  const activeRole = accessPolicy.activeRole;
+  const canManageProgram = accessPolicy.canManageProgram;
+  const canReviewAny = accessPolicy.canReviewAny;
+  const isReadOnlyLeader = accessPolicy.isReadOnlyLeader;
+
+  const visibleEnrollments = useMemo(() => {
+    return accessPolicy.getVisibleEnrollments(state.enrollments);
+  }, [accessPolicy, state.enrollments]);
+
+  const auditLogService = useMemo(
+    () => new AuditLogService(currentUser),
+    [currentUser]
+  );
+  const appendAudit = (
+    prev: AppDatabaseState,
+    action: string,
+    entityType: string,
+    entityId: string,
+    reason?: string
+  ) => [auditLogService.create(action, entityType, entityId, reason), ...prev.auditLogs];
+
+  const checkIn = async (enrollmentId: string, status: AttendanceStatus = 'present') => {
+    const today = new Date().toISOString().slice(0, 10);
+    const exists = state.attendance.find(
+      (a) => a.enrollmentId === enrollmentId && a.attendanceDate === today
+    );
+    if (exists) {
+      return { ok: false, message: 'Absensi masuk hari ini sudah tercatat.' };
+    }
+    const now = new Date().toISOString();
+    const newRec: AttendanceRecord = {
+      id: `att-${Date.now()}`,
+      enrollmentId,
+      attendanceDate: today,
+      checkInAt: status === 'permission' || status === 'sick' ? null : now,
+      checkOutAt: null,
+      status,
+      source: 'web_manual',
+      createdBy: currentUser.id,
+      reviewedBy: null,
+      reviewedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    if (isFirebaseConfigured && db && auth?.currentUser) {
+      try {
+        const token = await auth.currentUser.getIdToken();
+        await fetch(`${apiBaseUrl}/attendance/check-in`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ enrollmentId, attendanceDate: today, status }),
+        });
+      } catch {
+        // fallback ke state lokal
+      }
+    }
+
+    setState((prev) => ({
+      ...prev,
+      attendance: [newRec, ...prev.attendance],
+      auditLogs: appendAudit(prev, 'ATTENDANCE_CHECK_IN', 'attendance', newRec.id),
+    }));
+    return { ok: true, message: 'Absensi masuk berhasil dicatat.' };
+  };
+
+  const checkOut = async (attendanceId: string) => {
+    const target = state.attendance.find((a) => a.id === attendanceId);
+    if (!target) return { ok: false, message: 'Data absensi tidak ditemukan.' };
+    if (target.checkOutAt) return { ok: false, message: 'Waktu pulang sudah tercatat.' };
+    const now = new Date().toISOString();
+
+    if (isFirebaseConfigured && auth?.currentUser) {
+      try {
+        const token = await auth.currentUser.getIdToken();
+        await fetch(`${apiBaseUrl}/attendance/${attendanceId}/check-out`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } catch {
+        // fallback
+      }
+    }
+
+    setState((prev) => ({
+      ...prev,
+      attendance: prev.attendance.map((a) =>
+        a.id === attendanceId ? { ...a, checkOutAt: now, updatedAt: now } : a
+      ),
+      auditLogs: appendAudit(prev, 'ATTENDANCE_CHECK_OUT', 'attendance', attendanceId),
+    }));
+    return { ok: true, message: 'Absensi pulang berhasil dicatat.' };
+  };
+
+  const requestAttendanceCorrection: PklContextValue['requestAttendanceCorrection'] = (input) => {
+    const now = new Date().toISOString();
+    const rec: AttendanceCorrection = {
+      id: `corr-${Date.now()}`,
+      attendanceId: input.attendanceId,
+      enrollmentId: input.enrollmentId,
+      attendanceDate: input.attendanceDate,
+      requestedBy: currentUser.id,
+      reason: input.reason,
+      requestedCheckInAt: input.requestedCheckInAt,
+      requestedCheckOutAt: input.requestedCheckOutAt,
+      requestedStatus: input.requestedStatus,
+      reviewStatus: 'pending',
+      reviewedBy: null,
+      reviewNote: null,
+      createdAt: now,
+      reviewedAt: null,
+    };
+    setState((prev) => ({
+      ...prev,
+      attendanceCorrections: [rec, ...prev.attendanceCorrections],
+      auditLogs: appendAudit(prev, 'ATTENDANCE_CORRECTION_REQUESTED', 'attendance_corrections', rec.id, input.reason),
+    }));
+  };
+
+  const reviewAttendanceCorrection: PklContextValue['reviewAttendanceCorrection'] = (
+    correctionId,
+    decision,
+    reviewNote
+  ) => {
+    const now = new Date().toISOString();
+    setState((prev) => {
+      const target = prev.attendanceCorrections.find((c) => c.id === correctionId);
+      if (!target) return prev;
+      const updatedCorrections = prev.attendanceCorrections.map((c) =>
+        c.id === correctionId
+          ? {
+              ...c,
+              reviewStatus: decision,
+              reviewedBy: currentUser.id,
+              reviewNote: reviewNote ?? null,
+              reviewedAt: now,
+            }
+          : c
+      );
+
+      let updatedAttendance = prev.attendance;
+      if (decision === 'approved') {
+        if (target.attendanceId) {
+          updatedAttendance = prev.attendance.map((a) =>
+            a.id === target.attendanceId
+              ? {
+                  ...a,
+                  checkInAt: target.requestedCheckInAt ?? a.checkInAt,
+                  checkOutAt: target.requestedCheckOutAt ?? a.checkOutAt,
+                  status: target.requestedStatus,
+                  source: 'correction_approved',
+                  reviewedBy: currentUser.id,
+                  reviewedAt: now,
+                  updatedAt: now,
+                }
+              : a
+          );
+        } else {
+          updatedAttendance = [
+            {
+              id: `att-${Date.now()}`,
+              enrollmentId: target.enrollmentId,
+              attendanceDate: target.attendanceDate,
+              checkInAt: target.requestedCheckInAt,
+              checkOutAt: target.requestedCheckOutAt,
+              status: target.requestedStatus,
+              source: 'correction_approved',
+              createdBy: target.requestedBy,
+              reviewedBy: currentUser.id,
+              reviewedAt: now,
+              createdAt: now,
+              updatedAt: now,
+            },
+            ...prev.attendance,
+          ];
+        }
+      }
+
+      return {
+        ...prev,
+        attendanceCorrections: updatedCorrections,
+        attendance: updatedAttendance,
+        auditLogs: appendAudit(
+          prev,
+          `ATTENDANCE_CORRECTION_${decision.toUpperCase()}`,
+          'attendance_corrections',
+          correctionId,
+          reviewNote
+        ),
+      };
+    });
+  };
+
+  const saveDailyEntry: PklContextValue['saveDailyEntry'] = (input) => {
+    const now = new Date().toISOString();
+    setState((prev) => {
+      if (input.id) {
+        const existing = prev.dailyEntries.find((d) => d.id === input.id);
+        if (!existing) return prev;
+        const rev = {
+          id: `rev-${Date.now()}`,
+          revisionNumber: existing.revisions.length + 1,
+          activity: existing.activity,
+          result: existing.result,
+          obstacles: existing.obstacles,
+          nextPlan: existing.nextPlan,
+          changedBy: currentUser.id,
+          changeReason: input.submit ? 'Dikirim ulang untuk ditinjau' : 'Simpan draf',
+          createdAt: now,
+        };
+        const updated = prev.dailyEntries.map((d) =>
+          d.id === input.id
+            ? {
+                ...d,
+                projectId: input.projectId,
+                activityDate: input.activityDate,
+                activity: input.activity,
+                result: input.result,
+                obstacles: input.obstacles,
+                nextPlan: input.nextPlan,
+                evidenceUrl: input.evidenceUrl,
+                status: input.submit ? ('submitted' as const) : ('draft' as const),
+                submittedAt: input.submit ? now : d.submittedAt,
+                updatedAt: now,
+                revisions: [...d.revisions, rev],
+              }
+            : d
+        );
+        return {
+          ...prev,
+          dailyEntries: updated,
+          auditLogs: appendAudit(prev, 'DAILY_ENTRY_UPDATED', 'daily_entries', input.id),
+        };
+      }
+
+      const newEntry: DailyEntry = {
+        id: `de-${Date.now()}`,
+        enrollmentId: input.enrollmentId,
+        projectId: input.projectId,
+        activityDate: input.activityDate,
+        activity: input.activity,
+        result: input.result,
+        obstacles: input.obstacles,
+        nextPlan: input.nextPlan,
+        evidenceUrl: input.evidenceUrl,
+        status: input.submit ? 'submitted' : 'draft',
+        submittedAt: input.submit ? now : null,
+        createdAt: now,
+        updatedAt: now,
+        revisions: [],
+      };
+      return {
+        ...prev,
+        dailyEntries: [newEntry, ...prev.dailyEntries],
+        auditLogs: appendAudit(prev, 'DAILY_ENTRY_CREATED', 'daily_entries', newEntry.id),
+      };
+    });
+  };
+
+  const reviewDailyEntry: PklContextValue['reviewDailyEntry'] = (
+    entryId,
+    status,
+    reviewNote
+  ) => {
+    const now = new Date().toISOString();
+    setState((prev) => {
+      const target = prev.dailyEntries.find((d) => d.id === entryId);
+      if (!target) return prev;
+      const rev = {
+        id: `rev-${Date.now()}`,
+        revisionNumber: target.revisions.length + 1,
+        activity: target.activity,
+        result: target.result,
+        obstacles: target.obstacles,
+        nextPlan: target.nextPlan,
+        changedBy: currentUser.id,
+        changeReason: reviewNote || (status === 'approved' ? 'Disetujui pembimbing' : 'Diminta revisi'),
+        createdAt: now,
+      };
+      return {
+        ...prev,
+        dailyEntries: prev.dailyEntries.map((d) =>
+          d.id === entryId
+            ? {
+                ...d,
+                status,
+                reviewerNote: reviewNote,
+                updatedAt: now,
+                revisions: [...d.revisions, rev],
+              }
+            : d
+        ),
+        auditLogs: appendAudit(prev, `DAILY_ENTRY_${status.toUpperCase()}`, 'daily_entries', entryId, reviewNote),
+      };
+    });
+  };
+
+  const createProject: PklContextValue['createProject'] = (input) => {
+    const now = new Date().toISOString();
+    const unit = state.units.find((u) => u.id === input.unitId);
+    const projId = `proj-${Date.now()}`;
+    const newProj: Project = {
+      id: projId,
+      title: input.title,
+      description: input.description,
+      unitId: input.unitId,
+      unitName: unit?.name ?? 'Bidang Terkait',
+      status: 'in_progress',
+      startDate: input.startDate,
+      targetEndDate: input.targetEndDate,
+      memberEnrollmentIds: input.memberEnrollmentIds,
+      supervisorUserId: currentUser.id,
+      evidenceUrl: input.evidenceUrl,
+      documentationNote: input.documentationNote,
+      screenshots: [],
+      milestones: input.firstMilestoneTitle
+        ? [
+            {
+              id: `ms-${Date.now()}`,
+              projectId: projId,
+              title: input.firstMilestoneTitle,
+              dueDate: input.firstMilestoneDueDate,
+              status: 'planned',
+              updatedAt: now,
+            },
+          ]
+        : [],
+      createdAt: now,
+      updatedAt: now,
+    };
+    setState((prev) => ({
+      ...prev,
+      projects: [newProj, ...prev.projects],
+      auditLogs: appendAudit(prev, 'PROJECT_CREATED', 'projects', projId),
+    }));
+  };
+
+  const updateProjectDocumentation: PklContextValue['updateProjectDocumentation'] = (
+    projectId,
+    input
+  ) => {
+    const now = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      projects: prev.projects.map((p) => {
+        if (p.id !== projectId) return p;
+        const nextScreenshots = input.newScreenshot
+          ? [
+              ...(p.screenshots ?? []),
+              {
+                id: `scr-${Date.now()}`,
+                name: input.newScreenshot.name,
+                dataUrl: input.newScreenshot.dataUrl,
+                uploadedAt: now,
+              },
+            ]
+          : p.screenshots ?? [];
+        return {
+          ...p,
+          evidenceUrl: input.evidenceUrl !== undefined ? input.evidenceUrl : p.evidenceUrl,
+          documentationNote:
+            input.documentationNote !== undefined
+              ? input.documentationNote
+              : p.documentationNote,
+          screenshots: nextScreenshots,
+          updatedAt: now,
+        };
+      }),
+      auditLogs: appendAudit(prev, 'PROJECT_DOCUMENTATION_UPDATED', 'projects', projectId),
+    }));
+  };
+
+  const updateMilestoneStatus: PklContextValue['updateMilestoneStatus'] = (
+    projectId,
+    milestoneId,
+    status,
+    note,
+    evidenceUrl
+  ) => {
+    const now = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      projects: prev.projects.map((p) =>
+        p.id === projectId
+          ? {
+              ...p,
+              updatedAt: now,
+              milestones: p.milestones.map((m) =>
+                m.id === milestoneId
+                  ? {
+                      ...m,
+                      status,
+                      lastUpdateNote: note ?? m.lastUpdateNote,
+                      evidenceUrl: evidenceUrl ?? m.evidenceUrl,
+                      updatedAt: now,
+                    }
+                  : m
+              ),
+            }
+          : p
+      ),
+      auditLogs: appendAudit(prev, 'MILESTONE_UPDATED', 'milestones', milestoneId, note),
+    }));
+  };
+
+  const addFeedback: PklContextValue['addFeedback'] = (input) => {
+    const now = new Date().toISOString();
+    const fb: FeedbackItem = {
+      id: `fb-${Date.now()}`,
+      enrollmentId: input.enrollmentId,
+      projectId: input.projectId,
+      authorId: currentUser.id,
+      authorName: currentUser.fullName,
+      body: input.body,
+      followUpStatus: 'open',
+      createdAt: now,
+      updatedAt: now,
+    };
+    setState((prev) => ({
+      ...prev,
+      feedbacks: [fb, ...prev.feedbacks],
+      auditLogs: appendAudit(prev, 'FEEDBACK_ADDED', 'feedback', fb.id),
+    }));
+  };
+
+  const generateAiDraft: PklContextValue['generateAiDraft'] = async (input) => {
+    const draft = new AiDraftService().generate(
+      state,
+      currentUser,
+      input,
+      isFirebaseConfigured
+    );
+
+    setState((prev) => ({
+      ...prev,
+      aiDrafts: [draft, ...prev.aiDrafts],
+      auditLogs: appendAudit(prev, 'GENERATE_AI_DRAFT', 'ai_drafts', draft.id),
+    }));
+
+    return draft;
+  };
+
+  const createReportVersion: PklContextValue['createReportVersion'] = (input) => {
+    const now = new Date().toISOString();
+    setState((prev) => {
+      const existing = prev.reports.find((r) => r.enrollmentId === input.enrollmentId);
+      if (existing) {
+        const nextVer = existing.versions.length + 1;
+        const newVer = {
+          id: `repv-${Date.now()}`,
+          versionNumber: nextVer,
+          body: input.body,
+          status: 'in_review' as const,
+          createdBy: currentUser.id,
+          createdByName: currentUser.fullName,
+          reviewedBy: null,
+          reviewedAt: null,
+          attachmentName: input.attachmentName,
+          attachmentDataUrl: input.attachmentDataUrl,
+          aiDraftId: input.aiDraftId ?? null,
+          sources: input.sources,
+          createdAt: now,
+        };
+        return {
+          ...prev,
+          reports: prev.reports.map((r) =>
+            r.id === existing.id
+              ? { ...r, rangeStart: input.rangeStart, rangeEnd: input.rangeEnd, updatedAt: now, versions: [newVer, ...r.versions] }
+              : r
+          ),
+          aiDrafts: input.aiDraftId
+            ? prev.aiDrafts.map((d) =>
+                d.id === input.aiDraftId ? { ...d, status: 'used_in_report' as const } : d
+              )
+            : prev.aiDrafts,
+          auditLogs: appendAudit(prev, 'REPORT_VERSION_CREATED', 'report_versions', newVer.id),
+        };
+      }
+
+      const repId = `rep-${Date.now()}`;
+      const verId = `repv-${Date.now()}`;
+      const newReport: ParticipantReport = {
+        id: repId,
+        enrollmentId: input.enrollmentId,
+        rangeStart: input.rangeStart,
+        rangeEnd: input.rangeEnd,
+        createdBy: currentUser.id,
+        updatedAt: now,
+        versions: [
+          {
+            id: verId,
+            versionNumber: 1,
+            body: input.body,
+            status: 'in_review',
+            createdBy: currentUser.id,
+            createdByName: currentUser.fullName,
+            reviewedBy: null,
+            reviewedAt: null,
+            attachmentName: input.attachmentName,
+            attachmentDataUrl: input.attachmentDataUrl,
+            aiDraftId: input.aiDraftId ?? null,
+            sources: input.sources,
+            createdAt: now,
+          },
+        ],
+      };
+
+      return {
+        ...prev,
+        reports: [newReport, ...prev.reports],
+        auditLogs: appendAudit(prev, 'REPORT_CREATED', 'reports', repId),
+      };
+    });
+  };
+
+  const approveReportVersion: PklContextValue['approveReportVersion'] = (
+    reportId,
+    versionId,
+    reviewNote
+  ) => {
+    const now = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      reports: prev.reports.map((r) =>
+        r.id === reportId
+          ? {
+              ...r,
+              updatedAt: now,
+              versions: r.versions.map((v) =>
+                v.id === versionId
+                  ? {
+                      ...v,
+                      status: 'approved',
+                      reviewedBy: currentUser.id,
+                      reviewedByName: currentUser.fullName,
+                      reviewedAt: now,
+                      reviewNote: reviewNote ?? null,
+                    }
+                  : v
+              ),
+            }
+          : r
+      ),
+      auditLogs: appendAudit(prev, 'REPORT_VERSION_APPROVED', 'report_versions', versionId, reviewNote),
+    }));
+  };
+
+  const requestReportRevision: PklContextValue['requestReportRevision'] = (
+    reportId,
+    versionId,
+    reviewNote
+  ) => {
+    const now = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      reports: prev.reports.map((r) =>
+        r.id === reportId
+          ? {
+              ...r,
+              updatedAt: now,
+              versions: r.versions.map((v) =>
+                v.id === versionId
+                  ? {
+                      ...v,
+                      status: 'revision_requested',
+                      reviewedBy: currentUser.id,
+                      reviewedByName: currentUser.fullName,
+                      reviewedAt: now,
+                      reviewNote,
+                    }
+                  : v
+              ),
+            }
+          : r
+      ),
+      auditLogs: appendAudit(prev, 'REPORT_VERSION_REVISION_REQUESTED', 'report_versions', versionId, reviewNote),
+    }));
+  };
+
+  const addPeriod: PklContextValue['addPeriod'] = (input) => {
+    const newPer: InternshipPeriod = {
+      id: `per-${Date.now()}`,
+      name: input.name,
+      startDate: input.startDate,
+      endDate: input.endDate,
+      status: 'active',
+      timezone: 'Asia/Jakarta',
+      workdays: [1, 2, 3, 4, 5],
+      workStartTime: input.workStartTime,
+      workEndTime: input.workEndTime,
+    };
+    setState((prev) => ({
+      ...prev,
+      periods: [newPer, ...prev.periods],
+      auditLogs: appendAudit(prev, 'PERIOD_CREATED', 'internship_periods', newPer.id),
+    }));
+  };
+
+  const addParticipantEnrollment: PklContextValue['addParticipantEnrollment'] = (input) => {
+    const now = new Date().toISOString();
+    const school = state.schools.find((s) => s.id === input.schoolId);
+    const period = state.periods.find((p) => p.id === input.periodId);
+    const unit = state.units.find((u) => u.id === input.unitId);
+    const sup = state.users.find((u) => u.id === input.supervisorUserId);
+    const userId = `usr-par-${Date.now()}`;
+    const enrId = `enr-${Date.now()}`;
+
+    const newUser: UserAccount = {
+      id: userId,
+      email: input.email,
+      fullName: input.fullName,
+      accountStatus: 'active',
+      roles: ['participant'],
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const newEnrollment: Enrollment = {
+      id: enrId,
+      participantId: `par-${Date.now()}`,
+      participantUserId: userId,
+      participantName: input.fullName,
+      participantEmail: input.email,
+      schoolId: input.schoolId,
+      schoolName: school?.name ?? '-',
+      studyProgram: input.studyProgram,
+      periodId: input.periodId,
+      periodName: period?.name ?? '-',
+      unitId: input.unitId,
+      unitName: unit?.name ?? '-',
+      supervisorUserIds: [input.supervisorUserId],
+      supervisorNames: sup ? [sup.fullName] : [],
+      startDate: input.startDate,
+      endDate: input.endDate,
+      status: 'active',
+    };
+
+    setState((prev) => ({
+      ...prev,
+      users: [...prev.users, newUser],
+      enrollments: [newEnrollment, ...prev.enrollments],
+      auditLogs: appendAudit(prev, 'ENROLLMENT_CREATED', 'enrollments', enrId),
+    }));
+
+    if (isFirebaseConfigured && db) {
+      setDoc(doc(db, 'enrollments', enrId), newEnrollment).catch(() => {});
+    }
+  };
+
+  const resetDemoData = () => {
+    const fresh = DemoDataFactory.create();
+    setState(fresh);
+    localStateRepository.save(fresh);
+  };
+
+  return (
+    <PklContext.Provider
+      value={{
+        state,
+        currentUser,
+        isAuthenticated,
+        activeRole,
+        isFirebaseMode: isFirebaseConfigured,
+        login,
+        logout,
+        setCurrentUserById: setCurrentUserId,
+        visibleEnrollments,
+        canManageProgram,
+        canReviewAny,
+        isReadOnlyLeader,
+        checkIn,
+        checkOut,
+        requestAttendanceCorrection,
+        reviewAttendanceCorrection,
+        saveDailyEntry,
+        reviewDailyEntry,
+        createProject,
+        updateProjectDocumentation,
+        updateMilestoneStatus,
+        addFeedback,
+        generateAiDraft,
+        createReportVersion,
+        approveReportVersion,
+        requestReportRevision,
+        addPeriod,
+        addParticipantEnrollment,
+        resetDemoData,
+      }}
+    >
+      {children}
+    </PklContext.Provider>
+  );
+};
+
+export function usePkl() {
+  const ctx = useContext(PklContext);
+  if (!ctx) throw new Error('usePkl must be used inside PklProvider');
+  return ctx;
+}
