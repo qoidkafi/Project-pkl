@@ -131,7 +131,7 @@ export const LaporanAiPage: React.FC = () => {
 
   if (!selectedEnr) {
     return (
-      <div className="rounded-xl border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#64748B]">
+      <div className="shadow-card rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white p-8 text-center text-sm text-[#64748B]">
         Belum ada data peserta untuk disusun laporannya.
       </div>
     );
@@ -141,7 +141,7 @@ export const LaporanAiPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-[22px] font-bold tracking-tight text-[#0F172A] sm:text-2xl">
+          <h1 className="text-[22px] font-bold tracking-tight text-[#082D69] sm:text-2xl">
             {isParticipant ? 'Hasil Laporan Saya' : 'Laporan Peserta & Draf AI'}
           </h1>
           <p className="mt-1 text-sm text-[#475569]">
@@ -156,7 +156,7 @@ export const LaporanAiPage: React.FC = () => {
             value={selectedEnr.id}
             onChange={(e) => setSelectedEnrollmentId(e.target.value)}
             aria-label="Pilih peserta"
-            className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm font-medium text-[#0F172A]"
+            className="shadow-card rounded-lg border border-[#BFDBFE] bg-white/90 px-3 py-2 text-sm font-medium text-[#082D69] focus:border-[#1D4ED8]"
           >
             {visibleEnrollments.map((enr) => (
               <option key={enr.id} value={enr.id}>
@@ -169,9 +169,9 @@ export const LaporanAiPage: React.FC = () => {
 
       {/* Panel Unggah & Serahkan Laporan untuk Peserta */}
       {isParticipant && (
-        <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 space-y-4">
+        <section className="shadow-card rounded-2xl border border-[#BFDBFE] bg-gradient-to-br from-[#DBEAFE] via-[#EFF6FF] to-white p-5 space-y-4">
           <div>
-            <h2 className="text-base font-semibold text-[#0F172A]">
+            <h2 className="text-base font-semibold text-[#082D69]">
               Unggah & Serahkan Laporan PKL
             </h2>
             <p className="mt-0.5 text-xs text-[#64748B]">
@@ -200,7 +200,7 @@ export const LaporanAiPage: React.FC = () => {
                 type="file"
                 accept=".pdf,.doc,.docx,.txt"
                 onChange={handleReportFileChange}
-                className="mt-1.5 block w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#475569] file:mr-3 file:rounded-md file:border-0 file:bg-[#EFF6FF] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#1D4ED8]"
+                className="mt-1.5 block w-full rounded-lg border border-[#BFDBFE] bg-white/90 px-3 py-2 text-xs text-[#475569] file:mr-3 file:rounded-md file:border-0 file:bg-[#EFF6FF] file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#1D4ED8]"
               />
               {uploadedFile && (
                 <div className="mt-1.5 text-xs font-medium text-emerald-700">
@@ -218,14 +218,14 @@ export const LaporanAiPage: React.FC = () => {
                 value={participantSummary}
                 onChange={(e) => setParticipantSummary(e.target.value)}
                 placeholder="Tuliskan ringkasan singkat isi laporan yang diserahkan..."
-                className="mt-1.5 w-full rounded-lg border border-[#E2E8F0] p-3 text-sm"
+                className="mt-1.5 w-full rounded-lg border border-[#BFDBFE] bg-white/90 p-3 text-sm focus:border-[#1D4ED8] focus:bg-white"
               />
             </div>
 
             <div className="flex justify-end">
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1E40AF]"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-[#082D69]"
               >
                 <Upload className="h-4 w-4" />
                 <span>Serahkan Laporan</span>
@@ -237,7 +237,7 @@ export const LaporanAiPage: React.FC = () => {
 
       {/* Panel Penyusunan Laporan & Draf AI untuk Pembimbing / Pengelola */}
       {canReviewAny && (
-        <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 space-y-4">
+        <section className="shadow-card rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white p-5 space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
@@ -248,7 +248,7 @@ export const LaporanAiPage: React.FC = () => {
                   type="date"
                   value={rangeStart}
                   onChange={(e) => setRangeStart(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
                 />
               </div>
               <div>
@@ -259,7 +259,7 @@ export const LaporanAiPage: React.FC = () => {
                   type="date"
                   value={rangeEnd}
                   onChange={(e) => setRangeEnd(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
                 />
               </div>
             </div>
@@ -268,15 +268,15 @@ export const LaporanAiPage: React.FC = () => {
               type="button"
               disabled={isGenerating}
               onClick={handleGenerateAi}
-              className="inline-flex items-center gap-2 rounded-lg border border-sky-300 bg-sky-50 px-4 py-2 text-sm font-semibold text-sky-800 hover:bg-sky-100 disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-lg border border-[#93C5FD] bg-white/90 px-4 py-2 text-sm font-semibold text-[#082D69] transition-colors hover:bg-[#DBEAFE] disabled:opacity-60"
             >
-              <Sparkles className="h-4 w-4" />
+              <Sparkles className="h-4 w-4 text-[#1D4ED8]" />
               <span>{isGenerating ? 'Menyusun Draf AI...' : 'Buat Draf AI dari Catatan'}</span>
             </button>
           </div>
 
-          <div className="flex items-start gap-2.5 rounded-lg border border-sky-200 bg-sky-50/70 px-3.5 py-2.5 text-xs text-sky-900">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" />
+          <div className="flex items-start gap-2.5 rounded-xl border border-[#93C5FD]/70 bg-[#DBEAFE]/40 px-3.5 py-2.5 text-xs text-[#082D69]">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#1D4ED8]" />
             <span>
               Keluaran AI bertanda <strong>Draf AI</strong> dan tidak menetapkan kelulusan atau nilai akhir. Periksa kesesuaian fakta dengan catatan sumber sebelum menyimpan atau menyetujui laporan.
             </span>
@@ -292,18 +292,18 @@ export const LaporanAiPage: React.FC = () => {
               value={reportBody}
               onChange={(e) => setReportBody(e.target.value)}
               placeholder="Klik 'Buat Draf AI dari Catatan' atau tulis narasi laporan secara manual..."
-              className="w-full rounded-lg border border-[#E2E8F0] p-3 text-sm leading-relaxed"
+              className="w-full rounded-lg border border-[#BFDBFE] bg-white/85 p-3 text-sm leading-relaxed focus:border-[#1D4ED8] focus:bg-white"
             />
             {activeAiDraft && activeAiDraft.sources.length > 0 && (
-              <div className="rounded-lg bg-[#F8FAFC] p-3 text-xs text-[#475569]">
-                <span className="font-semibold text-[#0F172A]">Sumber Data Draf AI: </span>
+              <div className="rounded-lg border border-[#BFDBFE]/60 bg-white/75 p-3 text-xs text-[#475569]">
+                <span className="font-semibold text-[#082D69]">Sumber Data Draf AI: </span>
                 {activeAiDraft.sources.map((s) => s.label).join(' • ')}
               </div>
             )}
             <div className="flex justify-end">
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1E40AF]"
+                className="inline-flex items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-[#082D69]"
               >
                 <FileText className="h-4 w-4" />
                 <span>Simpan Versi Laporan</span>
@@ -315,15 +315,15 @@ export const LaporanAiPage: React.FC = () => {
 
       {/* Daftar Versi Laporan */}
       <section className="space-y-4">
-        <h2 className="text-base font-semibold text-[#0F172A]">
+        <h2 className="text-base font-semibold text-[#082D69]">
           Riwayat & Versi Laporan ({selectedEnr.participantName})
         </h2>
         {participantReports.map((rep) => (
           <div
             key={rep.id}
-            className="rounded-xl border border-[#E2E8F0] bg-white overflow-hidden"
+            className="shadow-card rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white overflow-hidden"
           >
-            <div className="border-b border-[#E2E8F0] bg-[#F8FAFC] px-5 py-3 text-xs text-[#475569] flex flex-wrap justify-between gap-2">
+            <div className="border-b border-[#DBEAFE] bg-[#DBEAFE]/30 px-5 py-3 text-xs text-[#475569] flex flex-wrap justify-between gap-2">
               <span className="tabular-nums">
                 Rentang data: {formatDateId(rep.rangeStart)} s.d. {formatDateId(rep.rangeEnd)}
               </span>
@@ -331,7 +331,7 @@ export const LaporanAiPage: React.FC = () => {
                 Terakhir diperbarui: {formatDateTimeWib(rep.updatedAt)}
               </span>
             </div>
-            <div className="divide-y divide-[#E2E8F0]">
+            <div className="divide-y divide-[#DBEAFE]">
               {rep.versions
                 .filter((v) => {
                   if (isReadOnlyLeader) return v.status === 'approved';
@@ -355,7 +355,7 @@ export const LaporanAiPage: React.FC = () => {
                   return (
                     <div key={ver.id} className="p-5 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="text-sm font-semibold text-[#0F172A]">
+                        <div className="text-sm font-semibold text-[#082D69]">
                           Versi {ver.versionNumber} — Diserahkan oleh {ver.createdByName}
                         </div>
                         <StatusBadge
@@ -364,13 +364,13 @@ export const LaporanAiPage: React.FC = () => {
                         />
                       </div>
 
-                      <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-[#0F172A] rounded-lg bg-[#F8FAFC] p-4 border border-[#E2E8F0]">
+                      <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-[#0F172A] rounded-xl bg-white/80 p-4 border border-[#BFDBFE]/70">
                         {ver.body}
                       </pre>
 
                       {ver.attachmentName && ver.attachmentDataUrl && (
-                        <div className="flex items-center justify-between rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5 text-xs">
-                          <span className="font-medium text-[#0F172A] truncate">
+                        <div className="flex items-center justify-between rounded-xl border border-[#BFDBFE]/70 bg-white/80 px-3.5 py-2.5 text-xs">
+                          <span className="font-medium text-[#082D69] truncate">
                             Lampiran Berkas: {ver.attachmentName}
                           </span>
                           <a
@@ -422,7 +422,7 @@ export const LaporanAiPage: React.FC = () => {
                                 setRevisionNotes({ ...revisionNotes, [ver.id]: e.target.value })
                               }
                               placeholder="Catatan revisi / ACC..."
-                              className="rounded-lg border border-[#E2E8F0] px-2.5 py-1 text-xs"
+                              className="rounded-lg border border-[#BFDBFE] bg-white/85 px-2.5 py-1 text-xs focus:border-[#1D4ED8]"
                             />
                             <button
                               type="button"
@@ -464,7 +464,7 @@ export const LaporanAiPage: React.FC = () => {
         ))}
 
         {participantReports.length === 0 && (
-          <div className="rounded-xl border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#64748B]">
+          <div className="shadow-card rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white p-8 text-center text-sm text-[#64748B]">
             Belum ada laporan tersimpan untuk peserta ini.
           </div>
         )}
@@ -472,17 +472,17 @@ export const LaporanAiPage: React.FC = () => {
 
       {/* Riwayat Draf AI (khusus Pembimbing / Pengelola) */}
       {canReviewAny && participantDrafts.length > 0 && (
-        <section className="rounded-xl border border-[#E2E8F0] bg-white">
-          <div className="border-b border-[#E2E8F0] px-5 py-3.5">
-            <h2 className="text-sm font-semibold text-[#0F172A]">
+        <section className="shadow-card overflow-hidden rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white">
+          <div className="border-b border-[#DBEAFE] px-5 py-3.5">
+            <h2 className="text-sm font-semibold text-[#082D69]">
               Riwayat Draf AI Tersimpan ({participantDrafts.length})
             </h2>
           </div>
-          <div className="divide-y divide-[#E2E8F0]">
+          <div className="divide-y divide-[#DBEAFE]">
             {participantDrafts.map((d) => (
-              <div key={d.id} className="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+              <div key={d.id} className="flex flex-col gap-2 px-5 py-3.5 transition-colors hover:bg-[#DBEAFE]/30 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <div className="text-sm font-medium text-[#0F172A]">
+                  <div className="text-sm font-medium text-[#082D69]">
                     {d.purpose} ({formatDateId(d.rangeStart)} – {formatDateId(d.rangeEnd)})
                   </div>
                   <div className="text-xs text-[#64748B]">
@@ -495,7 +495,7 @@ export const LaporanAiPage: React.FC = () => {
                     setActiveAiDraft(d);
                     setReportBody(d.outputText);
                   }}
-                  className="rounded-lg border border-[#E2E8F0] px-3 py-1.5 text-xs font-medium text-[#1D4ED8] hover:bg-slate-50"
+                  className="rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-1.5 text-xs font-medium text-[#1D4ED8] hover:bg-[#EFF6FF]"
                 >
                   Muat ke Editor
                 </button>

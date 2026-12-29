@@ -77,7 +77,7 @@ export const AbsensiPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-[22px] font-bold tracking-tight text-[#0F172A] sm:text-2xl">
+          <h1 className="text-[22px] font-bold tracking-tight text-[#082D69] sm:text-2xl">
             {activeRole === 'participant' ? 'Dasbor Utama' : 'Kehadiran & Absensi'}
           </h1>
           <p className="mt-1 text-sm text-[#475569]">
@@ -91,9 +91,9 @@ export const AbsensiPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowCorrForm((v) => !v)}
-            className="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-medium text-[#0F172A] hover:bg-slate-50"
+            className="shadow-card inline-flex items-center gap-2 rounded-lg border border-[#BFDBFE] bg-white/90 px-3.5 py-2 text-sm font-medium text-[#082D69] transition-colors hover:bg-[#EFF6FF]"
           >
-            <FileEdit className="h-4 w-4" />
+            <FileEdit className="h-4 w-4 text-[#1D4ED8]" />
             <span>Ajukan Koreksi Absensi</span>
           </button>
         )}
@@ -107,13 +107,13 @@ export const AbsensiPage: React.FC = () => {
 
       {/* Panel Absensi Hari Ini untuk Peserta (Section Paling Atas) */}
       {activeRole === 'participant' && myEnrollment && (
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-5">
+        <div className="shadow-card rounded-2xl border border-[#BFDBFE] bg-gradient-to-br from-[#DBEAFE] via-[#EFF6FF] to-white p-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <div className="text-xs font-medium text-[#64748B]">
+              <div className="text-xs font-semibold text-[#1D4ED8]">
                 Absensi Hari Ini ({formatDateId(today)})
               </div>
-              <div className="mt-1 text-base font-semibold text-[#0F172A]">
+              <div className="mt-1 text-base font-bold text-[#082D69]">
                 {myTodayRecord
                   ? `Masuk: ${formatTimeWib(myTodayRecord.checkInAt)} • Pulang: ${formatTimeWib(
                       myTodayRecord.checkOutAt
@@ -128,7 +128,7 @@ export const AbsensiPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleCheckIn('present')}
-                    className="inline-flex items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1E40AF]"
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-[#082D69]"
                   >
                     <LogIn className="h-4 w-4" />
                     <span>Catat Masuk</span>
@@ -136,14 +136,14 @@ export const AbsensiPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleCheckIn('permission')}
-                    className="rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-medium text-[#475569] hover:bg-slate-50"
+                    className="rounded-lg border border-[#BFDBFE] bg-white/90 px-3.5 py-2 text-sm font-medium text-[#082D69] transition-colors hover:bg-[#EFF6FF]"
                   >
                     Catat Izin
                   </button>
                   <button
                     type="button"
                     onClick={() => handleCheckIn('sick')}
-                    className="rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-medium text-[#475569] hover:bg-slate-50"
+                    className="rounded-lg border border-[#BFDBFE] bg-white/90 px-3.5 py-2 text-sm font-medium text-[#082D69] transition-colors hover:bg-[#EFF6FF]"
                   >
                     Catat Sakit
                   </button>
@@ -179,12 +179,12 @@ export const AbsensiPage: React.FC = () => {
           .sort((a, b) => (a.dueDate! > b.dueDate! ? 1 : -1));
 
         return (
-          <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 space-y-4">
+          <section className="shadow-card rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white p-5 space-y-4">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2.5">
                 <CalendarClock className="h-5 w-5 text-[#1D4ED8]" />
                 <div>
-                  <h2 className="text-base font-semibold text-[#0F172A]">
+                  <h2 className="text-base font-semibold text-[#082D69]">
                     Timeline & Masa PKL
                   </h2>
                   <p className="text-xs text-[#64748B]">
@@ -199,31 +199,31 @@ export const AbsensiPage: React.FC = () => {
 
             <div>
               <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="font-medium tabular-nums text-[#0F172A]">
+                <span className="font-semibold tabular-nums text-[#082D69]">
                   {days.elapsed} dari {days.total} hari kalender berlalu ({pct}%)
                 </span>
                 <span className="tabular-nums text-[#64748B]">
                   Sisa {remainingDays} hari kalender • {presentDays} hari kehadiran tercatat
                 </span>
               </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#DBEAFE]">
                 <div
-                  className="h-full rounded-full bg-[#1D4ED8] transition-all"
+                  className="h-full rounded-full bg-gradient-to-r from-[#082D69] to-[#1D4ED8] transition-all"
                   style={{ width: `${pct}%` }}
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 border-t border-[#E2E8F0] pt-3.5 text-xs sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 border-t border-[#DBEAFE] pt-3.5 text-xs sm:grid-cols-3">
               <div>
                 <div className="text-[#64748B]">Mulai PKL</div>
-                <div className="mt-0.5 font-semibold tabular-nums text-[#0F172A]">
+                <div className="mt-0.5 font-semibold tabular-nums text-[#082D69]">
                   {formatDateId(myEnrollment.startDate)}
                 </div>
               </div>
               <div>
                 <div className="text-[#64748B]">Target Milestone Terdekat</div>
-                <div className="mt-0.5 font-semibold text-[#0F172A]">
+                <div className="mt-0.5 font-semibold text-[#082D69]">
                   {myMilestones[0]
                     ? `${myMilestones[0].title} (${formatDateId(myMilestones[0].dueDate)})`
                     : 'Belum ada tenggat milestone'}
@@ -231,7 +231,7 @@ export const AbsensiPage: React.FC = () => {
               </div>
               <div>
                 <div className="text-[#64748B]">Akhir Periode PKL</div>
-                <div className="mt-0.5 font-semibold tabular-nums text-[#0F172A]">
+                <div className="mt-0.5 font-semibold tabular-nums text-[#082D69]">
                   {formatDateId(myEnrollment.endDate)}
                 </div>
               </div>
@@ -244,9 +244,9 @@ export const AbsensiPage: React.FC = () => {
       {showCorrForm && myEnrollment && (
         <form
           onSubmit={handleSubmitCorrection}
-          className="rounded-xl border border-[#E2E8F0] bg-white p-5 space-y-4"
+          className="shadow-card rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white p-5 space-y-4"
         >
-          <h2 className="text-base font-semibold text-[#0F172A]">
+          <h2 className="text-base font-semibold text-[#082D69]">
             Pengajuan Koreksi Absensi
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -257,7 +257,7 @@ export const AbsensiPage: React.FC = () => {
                 required
                 value={corrDate}
                 onChange={(e) => setCorrDate(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
               />
             </div>
             <div>
@@ -265,7 +265,7 @@ export const AbsensiPage: React.FC = () => {
               <select
                 value={corrStatus}
                 onChange={(e) => setCorrStatus(e.target.value as AttendanceStatus)}
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
               >
                 <option value="present">Hadir</option>
                 <option value="late">Terlambat</option>
@@ -282,20 +282,20 @@ export const AbsensiPage: React.FC = () => {
               value={corrReason}
               onChange={(e) => setCorrReason(e.target.value)}
               placeholder="Jelaskan alasan koreksi (misalnya lupa mencatat jam pulang saat kegiatan lapangan)..."
-              className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
             />
           </div>
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => setShowCorrForm(false)}
-              className="rounded-lg border border-[#E2E8F0] px-4 py-2 text-sm font-medium text-[#475569]"
+              className="rounded-lg border border-[#BFDBFE] bg-white/85 px-4 py-2 text-sm font-medium text-[#082D69] hover:bg-[#EFF6FF]"
             >
               Batal
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1E40AF]"
+              className="rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white hover:bg-[#082D69]"
             >
               Kirim Pengajuan
             </button>
@@ -304,13 +304,13 @@ export const AbsensiPage: React.FC = () => {
       )}
 
       {/* Tabel Rekap Kehadiran */}
-      <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
-        <div className="border-b border-[#E2E8F0] px-5 py-3.5">
-          <h2 className="text-sm font-semibold text-[#0F172A]">Riwayat Kehadiran</h2>
+      <div className="shadow-card overflow-hidden rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white">
+        <div className="border-b border-[#DBEAFE] px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-[#082D69]">Riwayat Kehadiran</h2>
         </div>
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-[#E2E8F0] text-left text-sm">
-            <thead className="bg-[#F8FAFC] text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+          <table className="min-w-full divide-y divide-[#DBEAFE] text-left text-sm">
+            <thead className="bg-[#DBEAFE]/35 text-xs font-semibold uppercase tracking-wide text-[#082D69]">
               <tr>
                 <th className="px-5 py-3">Tanggal</th>
                 <th className="px-5 py-3">Peserta</th>
@@ -320,12 +320,12 @@ export const AbsensiPage: React.FC = () => {
                 <th className="px-5 py-3">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+            <tbody className="divide-y divide-[#DBEAFE]">
               {attendanceList.map((att) => {
                 const enr = state.enrollments.find((e) => e.id === att.enrollmentId);
                 const meta = ATTENDANCE_STATUS_META[att.status];
                 return (
-                  <tr key={att.id}>
+                  <tr key={att.id} className="transition-colors hover:bg-[#DBEAFE]/30">
                     <td className="px-5 py-3 tabular-nums font-medium text-[#0F172A]">
                       {formatDateId(att.attendanceDate)}
                     </td>
@@ -352,18 +352,18 @@ export const AbsensiPage: React.FC = () => {
 
       {/* Daftar Pengajuan Koreksi */}
       {correctionList.length > 0 && (
-        <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
-          <div className="border-b border-[#E2E8F0] px-5 py-3.5">
-            <h2 className="text-sm font-semibold text-[#0F172A]">
+        <div className="shadow-card overflow-hidden rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white">
+          <div className="border-b border-[#DBEAFE] px-5 py-3.5">
+            <h2 className="text-sm font-semibold text-[#082D69]">
               Riwayat Pengajuan Koreksi
             </h2>
           </div>
-          <div className="divide-y divide-[#E2E8F0]">
+          <div className="divide-y divide-[#DBEAFE]">
             {correctionList.map((c) => {
               const enr = state.enrollments.find((e) => e.id === c.enrollmentId);
               const cm = CORRECTION_STATUS_META[c.reviewStatus];
               return (
-                <div key={c.id} className="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <div key={c.id} className="flex flex-col gap-2 px-5 py-3.5 transition-colors hover:bg-[#DBEAFE]/30 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <div className="text-sm font-medium text-[#0F172A]">
                       {enr?.participantName} — {formatDateId(c.attendanceDate)}

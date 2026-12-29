@@ -46,7 +46,7 @@ export const ProgresPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-[22px] font-bold tracking-tight text-[#0F172A] sm:text-2xl">
+          <h1 className="text-[22px] font-bold tracking-tight text-[#082D69] sm:text-2xl">
             Catatan Progres Harian
           </h1>
           <p className="mt-1 text-sm text-[#475569]">
@@ -58,7 +58,7 @@ export const ProgresPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowForm((v) => !v)}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1E40AF]"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-[#082D69]"
           >
             <Plus className="h-4 w-4" />
             <span>Isi Progres Harian</span>
@@ -67,8 +67,8 @@ export const ProgresPage: React.FC = () => {
       </div>
 
       {showForm && myEnrollment && (
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-5 space-y-4">
-          <h2 className="text-base font-semibold text-[#0F172A]">Formulir Progres Harian</h2>
+        <div className="shadow-card rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white p-5 space-y-4">
+          <h2 className="text-base font-semibold text-[#082D69]">Formulir Progres Harian</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="block text-xs font-medium text-[#475569]">Tanggal Kegiatan</label>
@@ -76,7 +76,7 @@ export const ProgresPage: React.FC = () => {
                 type="date"
                 value={activityDate}
                 onChange={(e) => setActivityDate(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
               />
             </div>
             <div>
@@ -84,7 +84,7 @@ export const ProgresPage: React.FC = () => {
               <select
                 value={projectId}
                 onChange={(e) => setProjectId(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
               >
                 <option value="">Tidak terkait proyek tertentu</option>
                 {state.projects.map((p) => (
@@ -104,7 +104,7 @@ export const ProgresPage: React.FC = () => {
               value={activity}
               onChange={(e) => setActivity(e.target.value)}
               placeholder="Tuliskan pekerjaan yang dilakukan hari ini..."
-              className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
             />
           </div>
 
@@ -115,7 +115,7 @@ export const ProgresPage: React.FC = () => {
                 value={result}
                 onChange={(e) => setResult(e.target.value)}
                 placeholder="Contoh: Endpoint API selesai diuji"
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
               />
             </div>
             <div>
@@ -124,7 +124,7 @@ export const ProgresPage: React.FC = () => {
                 value={obstacles}
                 onChange={(e) => setObstacles(e.target.value)}
                 placeholder="Contoh: Menunggu akses data contoh"
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
               />
             </div>
             <div>
@@ -133,7 +133,7 @@ export const ProgresPage: React.FC = () => {
                 value={nextPlan}
                 onChange={(e) => setNextPlan(e.target.value)}
                 placeholder="Langkah selanjutnya"
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
               />
             </div>
             <div>
@@ -143,7 +143,7 @@ export const ProgresPage: React.FC = () => {
                 value={evidenceUrl}
                 onChange={(e) => setEvidenceUrl(e.target.value)}
                 placeholder="https://..."
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
               />
             </div>
           </div>
@@ -152,21 +152,21 @@ export const ProgresPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowForm(false)}
-              className="rounded-lg border border-[#E2E8F0] px-4 py-2 text-sm font-medium text-[#475569]"
+              className="rounded-lg border border-[#BFDBFE] bg-white/85 px-4 py-2 text-sm font-medium text-[#082D69] hover:bg-[#EFF6FF]"
             >
               Batal
             </button>
             <button
               type="button"
               onClick={() => handleSave(false)}
-              className="rounded-lg border border-[#E2E8F0] bg-slate-50 px-4 py-2 text-sm font-medium text-[#0F172A] hover:bg-slate-100"
+              className="rounded-lg border border-[#BFDBFE] bg-[#DBEAFE]/60 px-4 py-2 text-sm font-medium text-[#082D69] hover:bg-[#DBEAFE]"
             >
               Simpan Draf
             </button>
             <button
               type="button"
               onClick={() => handleSave(true)}
-              className="rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1E40AF]"
+              className="rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white hover:bg-[#082D69]"
             >
               Kirim untuk Ditinjau
             </button>
@@ -184,11 +184,11 @@ export const ProgresPage: React.FC = () => {
           return (
             <article
               key={entry.id}
-              className="rounded-xl border border-[#E2E8F0] bg-white p-5 space-y-3"
+              className="shadow-card hover:shadow-card-hover rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white p-5 space-y-3 transition-shadow"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div className="text-sm font-semibold text-[#0F172A]">
+                  <div className="text-sm font-semibold text-[#082D69]">
                     {enr?.participantName} •{' '}
                     <span className="tabular-nums font-medium text-[#475569]">
                       {formatDateId(entry.activityDate)}
@@ -203,17 +203,17 @@ export const ProgresPage: React.FC = () => {
 
               <p className="text-sm text-[#0F172A] leading-relaxed">{entry.activity}</p>
 
-              <div className="grid grid-cols-1 gap-2 rounded-lg bg-[#F8FAFC] p-3 text-xs text-[#475569] sm:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2 rounded-xl border border-[#BFDBFE]/60 bg-white/75 p-3 text-xs text-[#475569] sm:grid-cols-3">
                 <div>
-                  <span className="font-semibold text-[#0F172A]">Hasil: </span>
+                  <span className="font-semibold text-[#082D69]">Hasil: </span>
                   {entry.result || '-'}
                 </div>
                 <div>
-                  <span className="font-semibold text-[#0F172A]">Kendala: </span>
+                  <span className="font-semibold text-[#082D69]">Kendala: </span>
                   {entry.obstacles || '-'}
                 </div>
                 <div>
-                  <span className="font-semibold text-[#0F172A]">Rencana: </span>
+                  <span className="font-semibold text-[#082D69]">Rencana: </span>
                   {entry.nextPlan || '-'}
                 </div>
               </div>
@@ -252,10 +252,10 @@ export const ProgresPage: React.FC = () => {
               </div>
 
               {isRevOpen && entry.revisions.length > 0 && (
-                <div className="border-t border-[#E2E8F0] pt-3 space-y-2">
+                <div className="border-t border-[#DBEAFE] pt-3 space-y-2">
                   {entry.revisions.map((rev) => (
                     <div key={rev.id} className="text-xs text-[#475569]">
-                      <span className="font-semibold text-[#0F172A]">
+                      <span className="font-semibold text-[#082D69]">
                         Revisi #{rev.revisionNumber}
                       </span>{' '}
                       ({formatDateTimeWib(rev.createdAt)}) — {rev.changeReason || 'Perubahan'}

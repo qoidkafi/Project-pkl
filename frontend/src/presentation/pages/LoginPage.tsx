@@ -26,16 +26,16 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div
-      className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-[#172554]"
+      className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-[#082D69]"
       style={{
         backgroundImage:
-          "linear-gradient(160deg, rgba(23, 37, 84, 0.86), rgba(15, 23, 42, 0.82)), url('/images/login-background.jpg')",
+          "linear-gradient(160deg, rgba(8, 45, 105, 0.90), rgba(12, 46, 104, 0.84)), url('/images/login-background.jpg')",
         backgroundPosition: 'center',
         backgroundSize: 'cover',
       }}
     >
       {/* Top Official Civic Accent Strip */}
-      <div className="h-1 w-full bg-gradient-to-r from-[#1D4ED8] via-[#60A5FA] to-[#1D4ED8]" />
+      <div className="h-[3px] w-full bg-[#274589]" />
 
       <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
         {/* Official Identity Header with Kabupaten Bojonegoro Coat of Arms */}
@@ -59,9 +59,9 @@ export const LoginPage: React.FC = () => {
           </p>
         </div>
 
-        {/* Elevated White Sign-in Card */}
-        <div className="rounded-2xl border border-[#E2E8F0]/80 bg-white p-6 shadow-2xl sm:p-7">
-          <h2 className="text-[18px] font-bold tracking-tight text-[#0F172A]">
+        {/* Elevated Blue-White Gradient Sign-in Card */}
+        <div className="rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white p-6 shadow-2xl sm:p-7">
+          <h2 className="text-[18px] font-bold tracking-tight text-[#082D69]">
             Masuk ke Sistem
           </h2>
           <p className="mt-1 text-[13px] text-[#64748B]">
@@ -102,7 +102,7 @@ export const LoginPage: React.FC = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nama@bojonegorokab.go.id"
-                className="mt-1.5 h-11 w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 text-[13.5px] text-[#0F172A] placeholder:text-[#94A3B8] transition-colors focus:border-[#1D4ED8] focus:bg-white"
+                className="mt-1.5 h-11 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3.5 text-[13.5px] text-[#0F172A] placeholder:text-[#94A3B8] transition-colors focus:border-[#1D4ED8] focus:bg-white"
               />
             </div>
 
@@ -122,7 +122,7 @@ export const LoginPage: React.FC = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Masukkan kata sandi"
-                  className="h-11 w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] py-2.5 pl-3.5 pr-11 text-[13.5px] text-[#0F172A] placeholder:text-[#94A3B8] transition-colors focus:border-[#1D4ED8] focus:bg-white"
+                  className="h-11 w-full rounded-lg border border-[#BFDBFE] bg-white/85 py-2.5 pl-3.5 pr-11 text-[13.5px] text-[#0F172A] placeholder:text-[#94A3B8] transition-colors focus:border-[#1D4ED8] focus:bg-white"
                 />
                 <button
                   type="button"
@@ -138,14 +138,14 @@ export const LoginPage: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#1D4ED8] px-4 text-[13.5px] font-semibold text-white shadow-sm transition-colors hover:bg-[#1E40AF] disabled:opacity-60"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#082D69] px-4 text-[13.5px] font-semibold text-white shadow-sm transition-colors hover:bg-[#1D4ED8] disabled:opacity-60"
             >
               <LogIn className="h-4 w-4" />
               <span>{loading ? 'Memeriksa akses...' : 'Masuk ke Dashboard'}</span>
             </button>
           </form>
 
-          <div className="mt-5 border-t border-[#E2E8F0] pt-4 text-[11.5px] leading-relaxed text-[#64748B]">
+          <div className="mt-5 border-t border-[#DBEAFE] pt-4 text-[11.5px] leading-relaxed text-[#64748B]">
             {isSupabaseMode ? (
               <span>Autentikasi Supabase aktif. Akun dan profilnya harus didaftarkan di Supabase.</span>
             ) : (

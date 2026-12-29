@@ -1,11 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Users,
-  UserCheck,
-  Briefcase,
-  CalendarCheck,
   Clock,
-  FolderKanban,
   AlertTriangle,
   ArrowRight,
   Search,
@@ -37,7 +32,6 @@ interface RingkasanPageProps {
   onSelectParticipant: (enrollmentId: string) => void;
 }
 
-type RangeKey = '7d' | '30d' | 'period';
 type TimelineFilter = 'all' | 'audit' | 'attendance' | 'daily';
 
 interface ActivityRow {
@@ -64,7 +58,6 @@ interface TimelineItem {
   sortTs: number;
 }
 
-const UNIT_COLORS = ['#1D4ED8', '#172554', '#60A5FA', '#3B82F6', '#334155', '#93C5FD'];
 const AVATAR_TONES = [
   'bg-[#EFF6FF] text-[#1D4ED8]',
   'bg-emerald-50 text-emerald-700',
@@ -73,21 +66,141 @@ const AVATAR_TONES = [
   'bg-slate-100 text-[#172554]',
 ];
 
+const PesertaPklIllustration: React.FC = () => (
+  <svg viewBox="0 0 88 72" fill="none" className="h-16 w-[76px] shrink-0" aria-hidden="true">
+    <ellipse cx="44" cy="61" rx="30" ry="6" fill="#BFDBFE" fillOpacity="0.6" />
+    <circle cx="44" cy="34" r="24" fill="#DBEAFE" />
+    <circle cx="23" cy="18" r="3" fill="#93C5FD" />
+    <circle cx="66" cy="16" r="2.2" fill="#60A5FA" />
+    {/* Left student */}
+    <circle cx="26" cy="31" r="6.5" fill="#60A5FA" />
+    <path d="M16 53c0-6 4.5-10.5 10-10.5S36 47 36 53v2H16v-2Z" fill="#3B82F6" />
+    {/* Right student */}
+    <circle cx="62" cy="31" r="6.5" fill="#60A5FA" />
+    <path d="M52 53c0-6 4.5-10.5 10-10.5S72 47 72 53v2H52v-2Z" fill="#3B82F6" />
+    {/* Center main student */}
+    <circle cx="44" cy="27" r="8.5" fill="#1D4ED8" />
+    <path d="M39.5 23.5c1.8-2 7-2.2 8.8 0" stroke="#93C5FD" strokeWidth="1.6" strokeLinecap="round" />
+    <path d="M30.5 55c0-8 6-14 13.5-14s13.5 6 13.5 14v2.5h-27V55Z" fill="#082D69" />
+    <path d="M40.5 41l3.5 6.5L47.5 41" fill="#FFFFFF" />
+    <rect x="47" y="47" width="6.5" height="4.5" rx="1" fill="#93C5FD" />
+  </svg>
+);
+
+const PesertaAktifIllustration: React.FC = () => (
+  <svg viewBox="0 0 88 72" fill="none" className="h-16 w-[76px] shrink-0" aria-hidden="true">
+    <ellipse cx="44" cy="61" rx="29" ry="6" fill="#BFDBFE" fillOpacity="0.6" />
+    <circle cx="42" cy="34" r="24" fill="#DBEAFE" />
+    {/* Profile card */}
+    <rect x="18" y="16" width="44" height="40" rx="8" fill="#FFFFFF" stroke="#93C5FD" strokeWidth="1.5" />
+    <rect x="24" y="22" width="14" height="14" rx="7" fill="#DBEAFE" />
+    <circle cx="31" cy="27" r="3.2" fill="#1D4ED8" />
+    <path d="M26 34.5c0-2.6 2.2-4.2 5-4.2s5 1.6 5 4.2" fill="#082D69" />
+    <rect x="42" y="25" width="14" height="3.2" rx="1.6" fill="#082D69" />
+    <rect x="42" y="31" width="10" height="2.6" rx="1.3" fill="#93C5FD" />
+    <rect x="24" y="42" width="32" height="3" rx="1.5" fill="#DBEAFE" />
+    <rect x="24" y="48" width="22" height="3" rx="1.5" fill="#BFDBFE" />
+    {/* Active verified badge */}
+    <circle cx="62" cy="46" r="11" fill="#10B981" stroke="#FFFFFF" strokeWidth="2.5" />
+    <path d="M57.5 46.2l3 3 6-6.2" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+    <circle cx="66" cy="17" r="2.5" fill="#3B82F6" />
+  </svg>
+);
+
+const TotalPembimbingIllustration: React.FC = () => (
+  <svg viewBox="0 0 88 72" fill="none" className="h-16 w-[76px] shrink-0" aria-hidden="true">
+    <ellipse cx="44" cy="61" rx="30" ry="6" fill="#BFDBFE" fillOpacity="0.6" />
+    <circle cx="44" cy="34" r="24" fill="#DBEAFE" />
+    {/* Presentation board */}
+    <rect x="38" y="16" width="34" height="25" rx="4" fill="#FFFFFF" stroke="#60A5FA" strokeWidth="1.5" />
+    <rect x="43" y="29" width="5" height="8" rx="1.5" fill="#93C5FD" />
+    <rect x="51" y="24" width="5" height="13" rx="1.5" fill="#3B82F6" />
+    <rect x="59" y="20" width="5" height="17" rx="1.5" fill="#082D69" />
+    <line x1="55" y1="41" x2="55" y2="54" stroke="#60A5FA" strokeWidth="2" strokeLinecap="round" />
+    <line x1="48" y1="54" x2="62" y2="54" stroke="#3B82F6" strokeWidth="2" strokeLinecap="round" />
+    {/* Supervisor figure */}
+    <circle cx="29" cy="27" r="7.5" fill="#1D4ED8" />
+    <path d="M17 55c0-7.2 5.4-12.5 12-12.5S41 47.8 41 55v2H17v-2Z" fill="#082D69" />
+    <path d="M26.5 42.5L29 50l2.5-7.5" fill="#FFFFFF" />
+    <path d="M28.2 44.5l.8 6.5.8-6.5" fill="#60A5FA" />
+    <path d="M36 45l8-8" stroke="#082D69" strokeWidth="2" strokeLinecap="round" />
+  </svg>
+);
+
+const KehadiranIllustration: React.FC = () => (
+  <svg viewBox="0 0 88 72" fill="none" className="h-16 w-[76px] shrink-0" aria-hidden="true">
+    <ellipse cx="44" cy="61" rx="29" ry="6" fill="#BFDBFE" fillOpacity="0.6" />
+    <circle cx="44" cy="34" r="24" fill="#DBEAFE" />
+    {/* Calendar body */}
+    <rect x="19" y="18" width="44" height="39" rx="7" fill="#FFFFFF" stroke="#93C5FD" strokeWidth="1.5" />
+    <path d="M19 25a7 7 0 0 1 7-7h30a7 7 0 0 1 7 7v5H19v-5Z" fill="#082D69" />
+    {/* Rings */}
+    <rect x="29" y="13" width="4" height="9" rx="2" fill="#3B82F6" />
+    <rect x="49" y="13" width="4" height="9" rx="2" fill="#3B82F6" />
+    {/* Date cells */}
+    <rect x="25" y="36" width="7" height="5" rx="1.2" fill="#DBEAFE" />
+    <rect x="36" y="36" width="7" height="5" rx="1.2" fill="#93C5FD" />
+    <rect x="47" y="36" width="7" height="5" rx="1.2" fill="#DBEAFE" />
+    <rect x="25" y="45" width="7" height="5" rx="1.2" fill="#93C5FD" />
+    <rect x="36" y="45" width="7" height="5" rx="1.2" fill="#3B82F6" />
+    <rect x="47" y="45" width="7" height="5" rx="1.2" fill="#DBEAFE" />
+    {/* Check badge */}
+    <circle cx="62" cy="48" r="10.5" fill="#10B981" stroke="#FFFFFF" strokeWidth="2.5" />
+    <path d="M57.8 48.2l2.8 2.8 5.6-5.8" stroke="#FFFFFF" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+const MenungguTinjauanIllustration: React.FC = () => (
+  <svg viewBox="0 0 88 72" fill="none" className="h-16 w-[76px] shrink-0" aria-hidden="true">
+    <ellipse cx="44" cy="61" rx="29" ry="6" fill="#BFDBFE" fillOpacity="0.6" />
+    <circle cx="44" cy="34" r="24" fill="#DBEAFE" />
+    {/* Back paper */}
+    <rect x="25" y="14" width="32" height="39" rx="5" fill="#93C5FD" transform="rotate(-6 25 14)" />
+    {/* Front document */}
+    <rect x="21" y="18" width="36" height="40" rx="6" fill="#FFFFFF" stroke="#60A5FA" strokeWidth="1.5" />
+    <rect x="27" y="26" width="20" height="3.2" rx="1.6" fill="#082D69" />
+    <rect x="27" y="33" width="24" height="2.8" rx="1.4" fill="#BFDBFE" />
+    <rect x="27" y="39" width="21" height="2.8" rx="1.4" fill="#BFDBFE" />
+    <rect x="27" y="45" width="14" height="2.8" rx="1.4" fill="#93C5FD" />
+    {/* Magnifier handle */}
+    <path d="M53 45l6 6" stroke="#1D4ED8" strokeWidth="3.2" strokeLinecap="round" />
+    {/* Amber pending clock badge */}
+    <circle cx="60" cy="46" r="11" fill="#F59E0B" stroke="#FFFFFF" strokeWidth="2.5" />
+    <path d="M60 40.5V46l3.8 2.4" stroke="#FFFFFF" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+const ProyekBerjalanIllustration: React.FC = () => (
+  <svg viewBox="0 0 88 72" fill="none" className="h-16 w-[76px] shrink-0" aria-hidden="true">
+    <ellipse cx="44" cy="61" rx="30" ry="6" fill="#BFDBFE" fillOpacity="0.6" />
+    <circle cx="44" cy="34" r="24" fill="#DBEAFE" />
+    {/* Folder/Kanban window */}
+    <rect x="16" y="19" width="52" height="36" rx="7" fill="#FFFFFF" stroke="#60A5FA" strokeWidth="1.5" />
+    <path d="M16 26a7 7 0 0 1 7-7h38a7 7 0 0 1 7 7v4H16v-4Z" fill="#1D4ED8" />
+    <circle cx="23" cy="24.5" r="1.6" fill="#FFFFFF" />
+    <circle cx="29" cy="24.5" r="1.6" fill="#93C5FD" />
+    {/* Kanban columns */}
+    <rect x="21" y="34" width="13" height="16" rx="2.5" fill="#EFF6FF" />
+    <rect x="23" y="36.5" width="9" height="3" rx="1" fill="#082D69" />
+    <rect x="23" y="42" width="7" height="2.5" rx="1" fill="#93C5FD" />
+
+    <rect x="37" y="34" width="13" height="16" rx="2.5" fill="#EFF6FF" />
+    <rect x="39" y="36.5" width="9" height="3" rx="1" fill="#3B82F6" />
+    <rect x="39" y="42" width="9" height="2.5" rx="1" fill="#60A5FA" />
+
+    <rect x="53" y="34" width="10" height="16" rx="2.5" fill="#DBEAFE" />
+    <rect x="55" y="36.5" width="6" height="8" rx="1.2" fill="#1D4ED8" />
+    {/* Rising progress arrow badge */}
+    <circle cx="65" cy="18" r="9" fill="#082D69" stroke="#FFFFFF" strokeWidth="2.2" />
+    <path d="M61.5 21.5l6.8-6.8M63.8 14.7h4.5v4.5" stroke="#60A5FA" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return 'PS';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[1][0]).toUpperCase();
-}
-
-function getShortDayLabel(isoDate: string): string {
-  const d = new Date(`${isoDate}T00:00:00+07:00`);
-  if (Number.isNaN(d.getTime())) return isoDate.slice(5);
-  return new Intl.DateTimeFormat('id-ID', {
-    day: '2-digit',
-    month: 'short',
-    timeZone: 'Asia/Jakarta',
-  }).format(d);
 }
 
 function getAuditDescription(action: string, actorName: string, reason?: string | null): string {
@@ -129,8 +242,6 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
 
   const [unitFilter, setUnitFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [chartRange, setChartRange] = useState<RangeKey>('7d');
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [timelineFilter, setTimelineFilter] = useState<TimelineFilter>('all');
   const [tableSearch, setTableSearch] = useState<string>('');
   const [tableStatusFilter, setTableStatusFilter] = useState<string>('all');
@@ -247,97 +358,6 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
       : 0;
   const totalPendingCount =
     pendingEntries.length + pendingCorrections.length + pendingReports.length;
-
-  // Chart 1: Attendance Trend Series (strictly computed from real attendance records)
-  const chartSeries = useMemo(() => {
-    const filteredAtt = state.attendance.filter((a) => visibleIds.has(a.enrollmentId));
-    const uniqueDates = Array.from(new Set(filteredAtt.map((a) => a.attendanceDate))).sort();
-
-    let dates: string[] = [];
-    if (chartRange === '7d') {
-      const baseSet = new Set<string>();
-      for (let i = 6; i >= 0; i -= 1) {
-        baseSet.add(toLocalIsoDate(-i));
-      }
-      dates = Array.from(baseSet).sort();
-    } else if (chartRange === '30d') {
-      const cutoff = toLocalIsoDate(-29);
-      const fromData = uniqueDates.filter((d) => d >= cutoff);
-      dates = fromData.length >= 3 ? fromData.slice(-10) : Array.from({ length: 7 }, (_, i) => toLocalIsoDate(i - 6));
-    } else {
-      dates = uniqueDates.length > 0 ? uniqueDates.slice(-12) : [today];
-    }
-
-    const denom = Math.max(1, attendanceDenominator);
-    return dates.map((date) => {
-      const dayRecords = filteredAtt.filter((a) => a.attendanceDate === date);
-      const present = dayRecords.filter((a) => a.status === 'present').length;
-      const lateOrIncomplete = dayRecords.filter(
-        (a) => a.status === 'late' || a.status === 'incomplete'
-      ).length;
-      const excused = dayRecords.filter(
-        (a) => a.status === 'permission' || a.status === 'sick'
-      ).length;
-      const totalDay = present + lateOrIncomplete + excused;
-      const rate = Math.min(100, Math.round((totalDay / denom) * 100));
-      return {
-        date,
-        label: getShortDayLabel(date),
-        present,
-        lateOrIncomplete,
-        excused,
-        totalDay,
-        rate,
-      };
-    });
-  }, [state.attendance, visibleIds, chartRange, attendanceDenominator, today]);
-
-  const maxBarValue = useMemo(() => {
-    const highest = Math.max(
-      ...chartSeries.map((d) => d.totalDay),
-      attendanceDenominator,
-      3
-    );
-    return highest;
-  }, [chartSeries, attendanceDenominator]);
-
-  // Chart 2: Distribution by Unit / Bidang
-  const unitDistribution = useMemo(() => {
-    const activeUnits = state.units.filter((u) => u.isActive);
-    const totalBase = filteredEnrollments.length;
-    return activeUnits.map((unit, idx) => {
-      const count = filteredEnrollments.filter((e) => e.unitId === unit.id).length;
-      const pct = totalBase > 0 ? Math.round((count / totalBase) * 100) : 0;
-      return {
-        id: unit.id,
-        name: unit.name,
-        shortName: unit.name.replace(/^Bidang\s+/i, ''),
-        count,
-        pct,
-        color: UNIT_COLORS[idx % UNIT_COLORS.length],
-      };
-    });
-  }, [state.units, filteredEnrollments]);
-
-  const donutSegments = useMemo(() => {
-    const radius = 56;
-    const circumference = 2 * Math.PI * radius;
-    const total = unitDistribution.reduce((sum, u) => sum + u.count, 0);
-    if (total === 0) return [];
-    let offset = 0;
-    return unitDistribution
-      .filter((u) => u.count > 0)
-      .map((u) => {
-        const dash = (u.count / total) * circumference;
-        const segment = {
-          ...u,
-          dashArray: `${dash} ${circumference - dash}`,
-          dashOffset: -offset,
-        };
-        offset += dash;
-        return segment;
-      });
-  }, [unitDistribution]);
 
   // Timeline: Latest user activities from real auditLogs, attendance, dailyEntries, aiDrafts
   const timelineItems = useMemo<TimelineItem[]>(() => {
@@ -492,28 +512,6 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
     safePage * pageSize
   );
 
-  // SVG chart dimensions
-  const svgWidth = 640;
-  const svgHeight = 228;
-  const padLeft = 36;
-  const padRight = 36;
-  const padTop = 18;
-  const padBottom = 34;
-  const plotW = svgWidth - padLeft - padRight;
-  const plotH = svgHeight - padTop - padBottom;
-  const barSlot = chartSeries.length > 0 ? plotW / chartSeries.length : plotW;
-  const barW = Math.min(34, Math.max(12, barSlot * 0.48));
-
-  const trendPoints = chartSeries
-    .map((d, idx) => {
-      const x = padLeft + barSlot * idx + barSlot / 2;
-      const y = padTop + plotH - (d.rate / 100) * plotH;
-      return `${x},${y}`;
-    })
-    .join(' ');
-
-  const hoveredDatum = hoveredIdx !== null ? chartSeries[hoveredIdx] : null;
-
   const isAdminTitle = activeRole === 'admin';
 
   return (
@@ -522,7 +520,7 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-[22px] font-bold tracking-tight text-[#0F172A] sm:text-2xl">
+            <h1 className="text-[22px] font-bold tracking-tight text-[#082D69] sm:text-2xl">
               {isAdminTitle ? 'Ringkasan Dashboard Admin' : 'Ringkasan Program PKL'}
             </h1>
             {activePeriod && (
@@ -579,26 +577,24 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
         </div>
       </div>
 
-      {/* Row 1: 6 KPI Stat Cards (6x1 desktop, 3x2 tablet, 2x3 mobile) */}
+      {/* Row 1: 6 KPI Cards with Blue-White Gradient & Illustrations */}
       <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
         {/* 1. Total Peserta PKL */}
         <button
           type="button"
           onClick={() => onNavigate('peserta')}
-          className="shadow-card hover:shadow-card-hover group flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-4 text-left transition-all hover:border-[#1D4ED8]/40"
+          className="shadow-card hover:shadow-card-hover group flex flex-col items-center justify-between rounded-2xl border border-[#BFDBFE] bg-gradient-to-br from-[#DBEAFE] via-[#EFF6FF] to-white p-4 text-center transition-all hover:border-[#60A5FA]"
         >
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-[12px] font-medium leading-snug text-[#64748B]">
-              Total Peserta PKL
-            </span>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#1D4ED8] transition-colors group-hover:bg-[#1D4ED8] group-hover:text-white">
-              <Users className="h-4 w-4" />
-            </span>
+          <div className="transition-transform duration-200 group-hover:scale-105">
+            <PesertaPklIllustration />
           </div>
-          <div className="mt-3 text-[26px] font-bold leading-none tabular-nums text-[#0F172A]">
+          <span className="mt-2.5 text-[12px] font-semibold leading-snug text-[#082D69]">
+            Total Peserta PKL
+          </span>
+          <div className="mt-1.5 text-[28px] font-bold leading-none tabular-nums text-[#082D69]">
             {filteredEnrollments.length}
           </div>
-          <div className="mt-2.5 flex items-center justify-between text-[11px] font-medium text-[#64748B]">
+          <div className="mt-2 flex items-center gap-1 text-[11px] font-medium text-[#475569]">
             <span className="truncate">{state.units.filter((u) => u.isActive).length} bidang kerja</span>
             <ArrowRight className="h-3 w-3 shrink-0 text-[#1D4ED8] opacity-0 transition-opacity group-hover:opacity-100" />
           </div>
@@ -608,20 +604,18 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('peserta')}
-          className="shadow-card hover:shadow-card-hover group flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-4 text-left transition-all hover:border-[#1D4ED8]/40"
+          className="shadow-card hover:shadow-card-hover group flex flex-col items-center justify-between rounded-2xl border border-[#BFDBFE] bg-gradient-to-br from-[#DBEAFE] via-[#EFF6FF] to-white p-4 text-center transition-all hover:border-[#60A5FA]"
         >
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-[12px] font-medium leading-snug text-[#64748B]">
-              Peserta Aktif
-            </span>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 transition-colors group-hover:bg-emerald-600 group-hover:text-white">
-              <UserCheck className="h-4 w-4" />
-            </span>
+          <div className="transition-transform duration-200 group-hover:scale-105">
+            <PesertaAktifIllustration />
           </div>
-          <div className="mt-3 text-[26px] font-bold leading-none tabular-nums text-[#0F172A]">
+          <span className="mt-2.5 text-[12px] font-semibold leading-snug text-[#082D69]">
+            Peserta Aktif
+          </span>
+          <div className="mt-1.5 text-[28px] font-bold leading-none tabular-nums text-[#082D69]">
             {activeEnrollments.length}
           </div>
-          <div className="mt-2.5 flex items-center justify-between text-[11px] font-semibold text-emerald-700">
+          <div className="mt-2 flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
             <span className="tabular-nums">{activePct}% dari total</span>
             <ArrowRight className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
           </div>
@@ -631,20 +625,18 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
         <button
           type="button"
           onClick={() => onNavigate(canManageProgram ? 'pengaturan' : 'peserta')}
-          className="shadow-card hover:shadow-card-hover group flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-4 text-left transition-all hover:border-[#1D4ED8]/40"
+          className="shadow-card hover:shadow-card-hover group flex flex-col items-center justify-between rounded-2xl border border-[#BFDBFE] bg-gradient-to-br from-[#DBEAFE] via-[#EFF6FF] to-white p-4 text-center transition-all hover:border-[#60A5FA]"
         >
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-[12px] font-medium leading-snug text-[#64748B]">
-              Total Pembimbing
-            </span>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[#172554] transition-colors group-hover:bg-[#172554] group-hover:text-white">
-              <Briefcase className="h-4 w-4" />
-            </span>
+          <div className="transition-transform duration-200 group-hover:scale-105">
+            <TotalPembimbingIllustration />
           </div>
-          <div className="mt-3 text-[26px] font-bold leading-none tabular-nums text-[#0F172A]">
+          <span className="mt-2.5 text-[12px] font-semibold leading-snug text-[#082D69]">
+            Total Pembimbing
+          </span>
+          <div className="mt-1.5 text-[28px] font-bold leading-none tabular-nums text-[#082D69]">
             {supervisors.length}
           </div>
-          <div className="mt-2.5 flex items-center justify-between text-[11px] font-medium text-[#64748B]">
+          <div className="mt-2 flex items-center gap-1 text-[11px] font-medium text-[#475569]">
             <span className="truncate">Pembimbing terdaftar</span>
             <ArrowRight className="h-3 w-3 shrink-0 text-[#1D4ED8] opacity-0 transition-opacity group-hover:opacity-100" />
           </div>
@@ -654,25 +646,23 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('absensi')}
-          className="shadow-card hover:shadow-card-hover group flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-4 text-left transition-all hover:border-[#1D4ED8]/40"
+          className="shadow-card hover:shadow-card-hover group flex flex-col items-center justify-between rounded-2xl border border-[#BFDBFE] bg-gradient-to-br from-[#DBEAFE] via-[#EFF6FF] to-white p-4 text-center transition-all hover:border-[#60A5FA]"
         >
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-[12px] font-medium leading-snug text-[#64748B]">
-              Kehadiran Hari Ini
-            </span>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 transition-colors group-hover:bg-emerald-600 group-hover:text-white">
-              <CalendarCheck className="h-4 w-4" />
-            </span>
+          <div className="transition-transform duration-200 group-hover:scale-105">
+            <KehadiranIllustration />
           </div>
-          <div className="mt-3 flex items-baseline gap-1 tabular-nums">
-            <span className="text-[26px] font-bold leading-none text-[#0F172A]">
+          <span className="mt-2.5 text-[12px] font-semibold leading-snug text-[#082D69]">
+            Kehadiran Hari Ini
+          </span>
+          <div className="mt-1.5 flex items-baseline gap-1 tabular-nums">
+            <span className="text-[28px] font-bold leading-none text-[#082D69]">
               {todayAttendance.length}
             </span>
-            <span className="text-[13px] font-medium text-[#64748B]">
+            <span className="text-[13px] font-medium text-[#475569]">
               / {attendanceDenominator}
             </span>
           </div>
-          <div className="mt-2.5 flex items-center justify-between text-[11px] font-semibold text-emerald-700">
+          <div className="mt-2 flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
             <span className="tabular-nums">{attendancePct}% tercatat</span>
             <ArrowRight className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-100" />
           </div>
@@ -682,20 +672,18 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
         <button
           type="button"
           onClick={() => onNavigate(canReviewAny ? 'tinjauan' : 'progres')}
-          className="shadow-card hover:shadow-card-hover group flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-4 text-left transition-all hover:border-[#1D4ED8]/40"
+          className="shadow-card hover:shadow-card-hover group flex flex-col items-center justify-between rounded-2xl border border-[#BFDBFE] bg-gradient-to-br from-[#DBEAFE] via-[#EFF6FF] to-white p-4 text-center transition-all hover:border-[#60A5FA]"
         >
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-[12px] font-medium leading-snug text-[#64748B]">
-              Menunggu Tinjauan
-            </span>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-700 transition-colors group-hover:bg-amber-600 group-hover:text-white">
-              <Clock className="h-4 w-4" />
-            </span>
+          <div className="transition-transform duration-200 group-hover:scale-105">
+            <MenungguTinjauanIllustration />
           </div>
-          <div className="mt-3 text-[26px] font-bold leading-none tabular-nums text-[#0F172A]">
+          <span className="mt-2.5 text-[12px] font-semibold leading-snug text-[#082D69]">
+            Menunggu Tinjauan
+          </span>
+          <div className="mt-1.5 text-[28px] font-bold leading-none tabular-nums text-[#082D69]">
             {totalPendingCount}
           </div>
-          <div className="mt-2.5 flex items-center justify-between text-[11px] font-medium text-amber-700">
+          <div className="mt-2 flex items-center gap-1 text-[11px] font-medium text-amber-700">
             <span className="truncate tabular-nums">
               {pendingEntries.length} prog • {pendingCorrections.length} kor • {pendingReports.length} lap
             </span>
@@ -707,21 +695,19 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
         <button
           type="button"
           onClick={() => onNavigate('proyek')}
-          className="shadow-card hover:shadow-card-hover group flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-4 text-left transition-all hover:border-[#1D4ED8]/40"
+          className="shadow-card hover:shadow-card-hover group flex flex-col items-center justify-between rounded-2xl border border-[#BFDBFE] bg-gradient-to-br from-[#DBEAFE] via-[#EFF6FF] to-white p-4 text-center transition-all hover:border-[#60A5FA]"
         >
-          <div className="flex items-start justify-between gap-2">
-            <span className="text-[12px] font-medium leading-snug text-[#64748B]">
-              Proyek Berjalan
-            </span>
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-700 transition-colors group-hover:bg-[#1D4ED8] group-hover:text-white">
-              <FolderKanban className="h-4 w-4" />
-            </span>
+          <div className="transition-transform duration-200 group-hover:scale-105">
+            <ProyekBerjalanIllustration />
           </div>
-          <div className="mt-3 text-[26px] font-bold leading-none tabular-nums text-[#0F172A]">
+          <span className="mt-2.5 text-[12px] font-semibold leading-snug text-[#082D69]">
+            Proyek Berjalan
+          </span>
+          <div className="mt-1.5 text-[28px] font-bold leading-none tabular-nums text-[#082D69]">
             {activeProjects.length}
           </div>
-          <div className="mt-2.5 flex items-center justify-between text-[11px] font-medium">
-            <span className={overdueMilestonesCount > 0 ? 'text-rose-700' : 'text-[#64748B]'}>
+          <div className="mt-2 flex items-center gap-1 text-[11px] font-medium">
+            <span className={overdueMilestonesCount > 0 ? 'text-rose-700' : 'text-[#475569]'}>
               {overdueMilestonesCount > 0
                 ? `${overdueMilestonesCount} milestone terlambat`
                 : 'Semua sesuai jadwal'}
@@ -731,328 +717,13 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
         </button>
       </div>
 
-      {/* Row 2: Analytics Charts */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Left: Attendance Trend & Statistics */}
-        <section className="shadow-card flex flex-col rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-8">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-[15.5px] font-semibold text-[#0F172A]">
-                Statistik Peserta & Tren Kehadiran
-              </h2>
-              <p className="mt-0.5 text-[12px] text-[#64748B]">
-                Akumulasi presensi harian dan rasio kehadiran peserta pada rentang terpilih.
-              </p>
-            </div>
-
-            <div className="inline-flex self-start rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5 sm:self-auto">
-              {(
-                [
-                  { id: '7d', label: '7 Hari' },
-                  { id: '30d', label: '30 Hari' },
-                  { id: 'period', label: 'Periode' },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setChartRange(tab.id)}
-                  className={`rounded-md px-3 py-1 text-[12px] font-medium transition-colors ${
-                    chartRange === tab.id
-                      ? 'bg-[#1D4ED8] font-semibold text-white shadow-xs'
-                      : 'text-[#64748B] hover:text-[#0F172A]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Legend */}
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11.5px] font-medium text-[#475569]">
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-xs bg-[#1D4ED8]" />
-              Hadir
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-xs bg-amber-400" />
-              Terlambat / Belum Pulang
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-xs bg-[#93C5FD]" />
-              Izin / Sakit
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-[2.5px] w-4 rounded-full bg-[#172554]" />
-              Rasio Kehadiran (%)
-            </span>
-          </div>
-
-          {/* Responsive SVG Combo Chart */}
-          <div className="relative mt-4 w-full overflow-x-auto">
-            <svg
-              viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-              className="h-auto w-full min-w-[440px]"
-              role="img"
-              aria-label="Grafik tren kehadiran peserta PKL"
-              onMouseLeave={() => setHoveredIdx(null)}
-            >
-              {/* Horizontal gridlines + Y labels */}
-              {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
-                const y = padTop + plotH - ratio * plotH;
-                const countLabel = Math.round(maxBarValue * ratio);
-                const pctLabel = `${Math.round(ratio * 100)}%`;
-                return (
-                  <g key={ratio}>
-                    <line
-                      x1={padLeft}
-                      y1={y}
-                      x2={svgWidth - padRight}
-                      y2={y}
-                      stroke="#E2E8F0"
-                      strokeWidth="1"
-                      strokeDasharray={ratio === 0 ? undefined : '4 4'}
-                    />
-                    <text
-                      x={padLeft - 8}
-                      y={y + 4}
-                      textAnchor="end"
-                      className="fill-[#64748B] text-[10px] tabular-nums"
-                    >
-                      {countLabel}
-                    </text>
-                    <text
-                      x={svgWidth - padRight + 8}
-                      y={y + 4}
-                      textAnchor="start"
-                      className="fill-[#64748B] text-[10px] tabular-nums"
-                    >
-                      {pctLabel}
-                    </text>
-                  </g>
-                );
-              })}
-
-              {/* Stacked Bars */}
-              {chartSeries.map((d, idx) => {
-                const cx = padLeft + barSlot * idx + barSlot / 2;
-                const x = cx - barW / 2;
-                const hPresent = (d.present / maxBarValue) * plotH;
-                const hLate = (d.lateOrIncomplete / maxBarValue) * plotH;
-                const hExcused = (d.excused / maxBarValue) * plotH;
-                const yPresent = padTop + plotH - hPresent;
-                const yLate = yPresent - hLate;
-                const yExcused = yLate - hExcused;
-                const isHovered = hoveredIdx === idx;
-
-                return (
-                  <g
-                    key={d.date}
-                    onMouseEnter={() => setHoveredIdx(idx)}
-                    className="cursor-pointer"
-                  >
-                    {/* Hover column highlight */}
-                    <rect
-                      x={padLeft + barSlot * idx + 2}
-                      y={padTop}
-                      width={Math.max(0, barSlot - 4)}
-                      height={plotH}
-                      rx="6"
-                      fill={isHovered ? '#EFF6FF' : 'transparent'}
-                    />
-                    {/* Track bar */}
-                    <rect
-                      x={x}
-                      y={padTop}
-                      width={barW}
-                      height={plotH}
-                      rx="4"
-                      fill="#F1F5F9"
-                      opacity={0.55}
-                    />
-                    {hPresent > 0 && (
-                      <rect
-                        x={x}
-                        y={yPresent}
-                        width={barW}
-                        height={hPresent}
-                        rx={hLate === 0 && hExcused === 0 ? 4 : 0}
-                        fill="#1D4ED8"
-                      />
-                    )}
-                    {hLate > 0 && (
-                      <rect
-                        x={x}
-                        y={yLate}
-                        width={barW}
-                        height={hLate}
-                        rx={hExcused === 0 ? 4 : 0}
-                        fill="#F59E0B"
-                      />
-                    )}
-                    {hExcused > 0 && (
-                      <rect
-                        x={x}
-                        y={yExcused}
-                        width={barW}
-                        height={hExcused}
-                        rx="4"
-                        fill="#93C5FD"
-                      />
-                    )}
-                    <text
-                      x={cx}
-                      y={svgHeight - 10}
-                      textAnchor="middle"
-                      className={`text-[10.5px] tabular-nums ${
-                        isHovered ? 'fill-[#172554] font-semibold' : 'fill-[#64748B]'
-                      }`}
-                    >
-                      {d.label}
-                    </text>
-                  </g>
-                );
-              })}
-
-              {/* Trend Line Overlay */}
-              {chartSeries.length > 1 && (
-                <polyline
-                  fill="none"
-                  stroke="#172554"
-                  strokeWidth="2.25"
-                  strokeLinejoin="round"
-                  strokeLinecap="round"
-                  points={trendPoints}
-                  pointerEvents="none"
-                />
-              )}
-
-              {/* Trend Points */}
-              {chartSeries.map((d, idx) => {
-                const cx = padLeft + barSlot * idx + barSlot / 2;
-                const cy = padTop + plotH - (d.rate / 100) * plotH;
-                const isHovered = hoveredIdx === idx;
-                return (
-                  <circle
-                    key={`pt-${d.date}`}
-                    cx={cx}
-                    cy={cy}
-                    r={isHovered ? 4.5 : 3}
-                    fill="#FFFFFF"
-                    stroke="#172554"
-                    strokeWidth="2"
-                    pointerEvents="none"
-                  />
-                );
-              })}
-            </svg>
-
-            {/* Hover Summary Strip */}
-            <div className="mt-2 flex min-h-[28px] flex-wrap items-center justify-between gap-2 rounded-lg bg-[#F8FAFC] px-3 py-1.5 text-[11.5px] text-[#475569]">
-              {hoveredDatum ? (
-                <>
-                  <span className="font-semibold text-[#0F172A]">
-                    {formatDateId(hoveredDatum.date)}
-                  </span>
-                  <div className="flex flex-wrap items-center gap-3 tabular-nums">
-                    <span>Hadir: <strong className="text-[#1D4ED8]">{hoveredDatum.present}</strong></span>
-                    <span>Terlambat/Belum Pulang: <strong className="text-amber-700">{hoveredDatum.lateOrIncomplete}</strong></span>
-                    <span>Izin/Sakit: <strong className="text-sky-700">{hoveredDatum.excused}</strong></span>
-                    <span>Rasio: <strong className="text-[#172554]">{hoveredDatum.rate}%</strong></span>
-                  </div>
-                </>
-              ) : (
-                <span className="text-[#64748B]">
-                  Arahkan kursor pada batang grafik untuk melihat rincian kehadiran per tanggal.
-                </span>
-              )}
-            </div>
-          </div>
-        </section>
-
-        {/* Right: Unit / Bidang Distribution Donut */}
-        <section className="shadow-card flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-5 lg:col-span-4">
-          <div>
-            <h2 className="text-[15.5px] font-semibold text-[#0F172A]">
-              Distribusi per Bidang Kerja
-            </h2>
-            <p className="mt-0.5 text-[12px] text-[#64748B]">
-              Komposisi peserta sesuai unit kerja Kominfo Bojonegoro.
-            </p>
-          </div>
-
-          <div className="my-5 flex items-center justify-center">
-            <div className="relative flex h-40 w-40 items-center justify-center">
-              <svg viewBox="0 0 144 144" className="h-full w-full -rotate-90" role="img" aria-label="Diagram donat distribusi peserta per bidang">
-                <circle
-                  cx="72"
-                  cy="72"
-                  r="56"
-                  fill="none"
-                  stroke="#F1F5F9"
-                  strokeWidth="16"
-                />
-                {donutSegments.map((seg) => (
-                  <circle
-                    key={seg.id}
-                    cx="72"
-                    cy="72"
-                    r="56"
-                    fill="none"
-                    stroke={seg.color}
-                    strokeWidth="16"
-                    strokeDasharray={seg.dashArray}
-                    strokeDashoffset={seg.dashOffset}
-                    className="transition-all duration-300"
-                  />
-                ))}
-              </svg>
-              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-[28px] font-bold leading-none tabular-nums text-[#172554]">
-                  {filteredEnrollments.length}
-                </span>
-                <span className="mt-1 text-[11px] font-medium text-[#64748B]">
-                  Total Peserta
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            {unitDistribution.map((u) => (
-              <div key={u.id} className="space-y-1">
-                <div className="flex items-center justify-between gap-2 text-[12px]">
-                  <span className="flex min-w-0 items-center gap-2 font-medium text-[#0F172A]">
-                    <span
-                      className="h-2.5 w-2.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: u.color }}
-                    />
-                    <span className="truncate">{u.shortName}</span>
-                  </span>
-                  <span className="shrink-0 tabular-nums text-[#64748B]">
-                    <strong className="font-semibold text-[#0F172A]">{u.count}</strong> ({u.pct}%)
-                  </span>
-                </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#F1F5F9]">
-                  <div
-                    className="h-full rounded-full transition-all duration-300"
-                    style={{ width: `${u.pct}%`, backgroundColor: u.color }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      </div>
-
-      {/* Row 3: Pending Submissions & Follow-up + Recent User Activity Timeline */}
+      {/* Row 2: Pending Submissions & Follow-up + Recent User Activity Timeline */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Left: Pengajuan Terbaru & Perlu Tindak Lanjut */}
-        <section className="shadow-card flex flex-col rounded-xl border border-[#E2E8F0] bg-white lg:col-span-7">
-          <div className="flex items-center justify-between gap-3 border-b border-[#E2E8F0] px-5 py-4">
+        <section className="shadow-card flex flex-col rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white lg:col-span-7">
+          <div className="flex items-center justify-between gap-3 border-b border-[#DBEAFE] px-5 py-4">
             <div>
-              <h2 className="text-[15.5px] font-semibold text-[#0F172A]">
+              <h2 className="text-[15.5px] font-semibold text-[#082D69]">
                 Pengajuan Terbaru & Perlu Tindak Lanjut
               </h2>
               <p className="mt-0.5 text-[12px] text-[#64748B]">
@@ -1071,14 +742,14 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
             )}
           </div>
 
-          <div className="divide-y divide-[#E2E8F0]">
+          <div className="divide-y divide-[#DBEAFE]">
             {pendingCorrections.map((corr) => {
               const enr = state.enrollments.find((e) => e.id === corr.enrollmentId);
               const meta = CORRECTION_STATUS_META[corr.reviewStatus];
               return (
                 <div
                   key={corr.id}
-                  className="flex flex-col gap-3 px-5 py-3.5 transition-colors hover:bg-[#F8FAFC] sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 px-5 py-3.5 transition-colors hover:bg-[#DBEAFE]/30 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex min-w-0 items-start gap-3">
                     <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-700">
@@ -1116,7 +787,7 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
               return (
                 <div
                   key={entry.id}
-                  className="flex flex-col gap-3 px-5 py-3.5 transition-colors hover:bg-[#F8FAFC] sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 px-5 py-3.5 transition-colors hover:bg-[#DBEAFE]/30 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex min-w-0 items-start gap-3">
                     <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-700">
@@ -1152,7 +823,7 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
               return (
                 <div
                   key={ms.id}
-                  className="flex flex-col gap-3 px-5 py-3.5 transition-colors hover:bg-[#F8FAFC] sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 px-5 py-3.5 transition-colors hover:bg-[#DBEAFE]/30 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex min-w-0 items-start gap-3">
                     <span
@@ -1192,7 +863,7 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
               return (
                 <div
                   key={rep.id}
-                  className="flex flex-col gap-3 px-5 py-3.5 transition-colors hover:bg-[#F8FAFC] sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-3 px-5 py-3.5 transition-colors hover:bg-[#DBEAFE]/30 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex min-w-0 items-start gap-3">
                     <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] text-[#1D4ED8]">
@@ -1245,16 +916,16 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
         </section>
 
         {/* Right: Aktivitas Terbaru Pengguna (Timeline) */}
-        <section className="shadow-card flex flex-col rounded-xl border border-[#E2E8F0] bg-white lg:col-span-5">
-          <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] px-5 py-4">
-            <h2 className="text-[15.5px] font-semibold text-[#0F172A]">
+        <section className="shadow-card flex flex-col rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white lg:col-span-5">
+          <div className="flex items-center justify-between gap-2 border-b border-[#DBEAFE] px-5 py-4">
+            <h2 className="text-[15.5px] font-semibold text-[#082D69]">
               Aktivitas Terbaru Pengguna
             </h2>
             <select
               value={timelineFilter}
               onChange={(e) => setTimelineFilter(e.target.value as TimelineFilter)}
               aria-label="Filter jenis aktivitas"
-              className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-[12px] font-medium text-[#475569] focus:border-[#1D4ED8]"
+              className="rounded-lg border border-[#BFDBFE] bg-white/80 px-2.5 py-1 text-[12px] font-medium text-[#475569] focus:border-[#1D4ED8]"
             >
               <option value="all">Semua Log</option>
               <option value="audit">Audit & AI</option>
@@ -1289,11 +960,11 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
         </section>
       </div>
 
-      {/* Row 4: Full-Width Informative Activity Table */}
-      <section className="shadow-card overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
-        <div className="flex flex-col gap-3 border-b border-[#E2E8F0] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+      {/* Row 3: Full-Width Informative Activity Table */}
+      <section className="shadow-card overflow-hidden rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white">
+        <div className="flex flex-col gap-3 border-b border-[#DBEAFE] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-[15.5px] font-semibold text-[#0F172A]">
+            <h2 className="text-[15.5px] font-semibold text-[#082D69]">
               Aktivitas Peserta & Pemantauan Harian
             </h2>
             <p className="mt-0.5 text-[12px] text-[#64748B]">
@@ -1312,7 +983,7 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
                   setCurrentPage(1);
                 }}
                 placeholder="Cari peserta, pembimbing, unit..."
-                className="h-9 w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] pl-8 pr-3 text-[12.5px] text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#1D4ED8] focus:bg-white sm:w-64"
+                className="h-9 w-full rounded-lg border border-[#BFDBFE] bg-white/85 pl-8 pr-3 text-[12.5px] text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#1D4ED8] focus:bg-white sm:w-64"
               />
             </div>
 
@@ -1323,7 +994,7 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
                 setCurrentPage(1);
               }}
               aria-label="Filter status tabel aktivitas"
-              className="h-9 rounded-lg border border-[#E2E8F0] bg-white px-3 text-[12.5px] font-medium text-[#0F172A] focus:border-[#1D4ED8]"
+              className="h-9 rounded-lg border border-[#BFDBFE] bg-white/85 px-3 text-[12.5px] font-medium text-[#0F172A] focus:border-[#1D4ED8]"
             >
               <option value="all">Semua Status</option>
               {availableStatuses.map((status) => (
@@ -1339,7 +1010,7 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
         <div className="hidden overflow-x-auto md:block">
           <table className="w-full border-collapse text-left">
             <thead>
-              <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
+              <tr className="border-b border-[#DBEAFE] bg-[#DBEAFE]/35 text-[11px] font-semibold uppercase tracking-wider text-[#082D69]">
                 <th className="px-5 py-3">Nama Peserta</th>
                 <th className="px-5 py-3">Pembimbing</th>
                 <th className="px-5 py-3">Unit Kerja</th>
@@ -1348,9 +1019,9 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
                 <th className="px-5 py-3 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0] text-[13.5px]">
+            <tbody className="divide-y divide-[#DBEAFE] text-[13.5px]">
               {paginatedRows.map((row, idx) => (
-                <tr key={row.id} className="transition-colors hover:bg-[#F8FAFC]">
+                <tr key={row.id} className="transition-colors hover:bg-[#DBEAFE]/30">
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-3">
                       <div
@@ -1405,7 +1076,7 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
         </div>
 
         {/* Mobile Stacked Card List */}
-        <div className="divide-y divide-[#E2E8F0] md:hidden">
+        <div className="divide-y divide-[#DBEAFE] md:hidden">
           {paginatedRows.map((row, idx) => (
             <div key={row.id} className="space-y-2.5 p-4">
               <div className="flex items-start justify-between gap-2">
@@ -1454,7 +1125,7 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
         </div>
 
         {/* Pagination Footer */}
-        <div className="flex flex-col items-center justify-between gap-3 border-t border-[#E2E8F0] bg-[#FFFFFF] px-5 py-3.5 text-[12px] text-[#64748B] sm:flex-row">
+        <div className="flex flex-col items-center justify-between gap-3 border-t border-[#DBEAFE] px-5 py-3.5 text-[12px] text-[#475569] sm:flex-row">
           <div className="tabular-nums">
             {filteredTableRows.length === 0
               ? 'Menampilkan 0 aktivitas'

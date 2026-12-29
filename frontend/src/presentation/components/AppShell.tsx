@@ -196,17 +196,17 @@ export const AppShell: React.FC<AppShellProps> = ({
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A]">
       {/* Subtle Top Government Civic Accent Line */}
-      <div className="h-[3px] w-full bg-gradient-to-r from-[#172554] via-[#1D4ED8] to-[#172554]" />
+      <div className="h-[3px] w-full bg-[#274589]" />
 
       {/* Horizontal Top Navbar (No Sidebar) */}
-      <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-30 border-b border-[#274589]/80 bg-gradient-to-r from-[#082D69] via-[#082E6A] to-[#0C2E68] shadow-sm">
         <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           {/* Left: Hamburger (mobile) + Official Brand & Bojonegoro Logo */}
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] p-2 text-[#475569] transition-colors hover:bg-[#F8FAFC] hover:text-[#0F172A] md:hidden"
+              className="inline-flex items-center justify-center rounded-lg border border-white/20 p-2 text-white/90 transition-colors hover:bg-white/10 hover:text-white md:hidden"
               aria-label="Buka menu navigasi"
             >
               <Menu className="h-5 w-5" />
@@ -215,25 +215,25 @@ export const AppShell: React.FC<AppShellProps> = ({
             <button
               type="button"
               onClick={() => handleNavClick(isParticipant ? 'absensi' : 'ringkasan')}
-              className="group flex items-center gap-2.5 text-left focus:outline-none"
+              className="group flex items-center gap-3 text-left focus:outline-none"
               aria-label="Beranda SIPKL Kominfo Bojonegoro"
             >
               <img
                 src="/images/logo-bojonegoro.png"
                 alt="Lambang Kabupaten Bojonegoro"
-                className="h-9 w-9 shrink-0 object-contain drop-shadow-[0_1px_1px_rgba(15,23,42,0.12)] transition-transform group-hover:scale-105"
+                className="h-9 w-9 shrink-0 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)] transition-transform group-hover:scale-105"
               />
               <div className="min-w-0 leading-tight">
+                <div className="truncate text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#93C5FD]">
+                  Pemkab Bojonegoro
+                </div>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[15px] font-bold tracking-tight text-[#172554]">
+                  <span className="text-[15.5px] font-bold tracking-tight text-white">
                     SIPKL
                   </span>
-                  <span className="hidden rounded bg-[#EFF6FF] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#1D4ED8] sm:inline-block">
+                  <span className="hidden rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#DBEAFE] ring-1 ring-inset ring-white/20 sm:inline-block">
                     Kominfo
                   </span>
-                </div>
-                <div className="truncate text-[11px] font-medium text-[#64748B]">
-                  Pemkab Bojonegoro
                 </div>
               </div>
             </button>
@@ -241,7 +241,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
           {/* Center: Full Horizontal Navigation (xl+) */}
           <nav
-            className="hidden h-full items-center gap-1 xl:flex"
+            className="hidden items-center gap-1.5 xl:flex"
             aria-label="Navigasi Utama"
           >
             {visibleNavItems.map((item) => {
@@ -252,10 +252,10 @@ export const AppShell: React.FC<AppShellProps> = ({
                   type="button"
                   onClick={() => handleNavClick(item.id)}
                   title={item.fullLabel}
-                  className={`relative flex h-full items-center gap-1.5 whitespace-nowrap px-3 text-[13.5px] transition-colors ${
+                  className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-[13.5px] transition-colors ${
                     isActive
-                      ? 'font-semibold text-[#1D4ED8]'
-                      : 'font-medium text-[#475569] hover:text-[#0F172A]'
+                      ? 'bg-[#395788] font-semibold text-white ring-1 ring-inset ring-white/25'
+                      : 'font-medium text-white/90 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <span>{item.label}</span>
@@ -263,15 +263,12 @@ export const AppShell: React.FC<AppShellProps> = ({
                     <span
                       className={`inline-flex h-5 min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums ${
                         isActive
-                          ? 'bg-[#1D4ED8] text-white'
-                          : 'bg-amber-100 text-amber-800 ring-1 ring-inset ring-amber-200'
+                          ? 'bg-white text-[#082D69]'
+                          : 'bg-amber-400 text-[#0F172A]'
                       }`}
                     >
                       {item.badge}
                     </span>
-                  )}
-                  {isActive && (
-                    <span className="absolute inset-x-2 bottom-0 h-[2.5px] rounded-t-full bg-[#1D4ED8]" />
                   )}
                 </button>
               );
@@ -280,7 +277,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
           {/* Center: Compact Tablet/Laptop Navigation (md..xl) */}
           <nav
-            className="hidden h-full items-center gap-1 md:flex xl:hidden"
+            className="hidden items-center gap-1.5 md:flex xl:hidden"
             aria-label="Navigasi Utama Ringkas"
           >
             {tabletPrimaryItems.map((item) => {
@@ -290,41 +287,35 @@ export const AppShell: React.FC<AppShellProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => handleNavClick(item.id)}
-                  className={`relative flex h-full items-center gap-1.5 whitespace-nowrap px-3 text-[13.5px] transition-colors ${
+                  className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-[13.5px] transition-colors ${
                     isActive
-                      ? 'font-semibold text-[#1D4ED8]'
-                      : 'font-medium text-[#475569] hover:text-[#0F172A]'
+                      ? 'bg-[#395788] font-semibold text-white ring-1 ring-inset ring-white/25'
+                      : 'font-medium text-white/90 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <span>{item.label}</span>
-                  {isActive && (
-                    <span className="absolute inset-x-2 bottom-0 h-[2.5px] rounded-t-full bg-[#1D4ED8]" />
-                  )}
                 </button>
               );
             })}
 
             {tabletOverflowItems.length > 0 && (
-              <div className="relative h-full" ref={moreRef}>
+              <div className="relative" ref={moreRef}>
                 <button
                   type="button"
                   onClick={() => setMoreOpen((v) => !v)}
                   aria-expanded={moreOpen}
-                  className={`relative flex h-full items-center gap-1 whitespace-nowrap px-3 text-[13.5px] transition-colors ${
+                  className={`relative flex items-center gap-1 whitespace-nowrap rounded-xl px-3.5 py-2 text-[13.5px] transition-colors ${
                     isOverflowActive
-                      ? 'font-semibold text-[#1D4ED8]'
-                      : 'font-medium text-[#475569] hover:text-[#0F172A]'
+                      ? 'bg-[#395788] font-semibold text-white ring-1 ring-inset ring-white/25'
+                      : 'font-medium text-white/90 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <span>Lainnya</span>
                   {pendingReviewsCount > 0 &&
                     tabletOverflowItems.some((i) => i.id === 'tinjauan') && (
-                      <span className="inline-flex h-2 w-2 rounded-full bg-amber-500" />
+                      <span className="inline-flex h-2 w-2 rounded-full bg-amber-400" />
                     )}
                   <ChevronDown className="h-3.5 w-3.5" />
-                  {isOverflowActive && (
-                    <span className="absolute inset-x-2 bottom-0 h-[2.5px] rounded-t-full bg-[#1D4ED8]" />
-                  )}
                 </button>
 
                 {moreOpen && (
@@ -376,13 +367,13 @@ export const AppShell: React.FC<AppShellProps> = ({
                   aria-expanded={notifOpen}
                   className={`relative inline-flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
                     notifOpen
-                      ? 'border-[#1D4ED8]/30 bg-[#EFF6FF] text-[#1D4ED8]'
-                      : 'border-transparent text-[#475569] hover:border-[#E2E8F0] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
+                      ? 'border-white/25 bg-[#395788] text-white'
+                      : 'border-transparent text-white/90 hover:bg-white/10 hover:text-white'
                   }`}
                 >
                   <Bell className="h-[18px] w-[18px]" />
                   {totalNotifCount > 0 && (
-                    <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-600 ring-2 ring-white" />
+                    <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-[#082E6A]" />
                   )}
                 </button>
 
@@ -525,7 +516,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               </div>
             )}
 
-            <div className="hidden h-7 w-px bg-[#E2E8F0] sm:block" />
+            <div className="hidden h-7 w-px bg-white/20 sm:block" />
 
             {/* Profile Dropdown */}
             <div className="relative" ref={profileRef}>
@@ -536,20 +527,20 @@ export const AppShell: React.FC<AppShellProps> = ({
                   setNotifOpen(false);
                 }}
                 aria-expanded={profileOpen}
-                className="flex items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 transition-colors hover:bg-[#F8FAFC]"
+                className="flex items-center gap-2.5 rounded-lg py-1 pl-1 pr-2 transition-colors hover:bg-white/10"
               >
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#172554] text-xs font-semibold text-white ring-2 ring-[#EFF6FF]">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#395788] text-xs font-semibold text-white ring-2 ring-white/25">
                   {userInitials}
                 </div>
                 <div className="hidden text-left leading-tight sm:block">
-                  <div className="flex items-center gap-1 text-xs font-bold text-[#0F172A]">
+                  <div className="flex items-center gap-1 text-xs font-bold text-white">
                     <span>{shortRoleTag}</span>
                   </div>
-                  <div className="max-w-[140px] truncate text-[11px] font-medium text-[#64748B]">
+                  <div className="max-w-[140px] truncate text-[11px] font-medium text-[#BFDBFE]">
                     {ROLE_LABELS[activeRole]}
                   </div>
                 </div>
-                <ChevronDown className="hidden h-3.5 w-3.5 text-[#64748B] sm:block" />
+                <ChevronDown className="hidden h-3.5 w-3.5 text-white/80 sm:block" />
               </button>
 
               {profileOpen && (

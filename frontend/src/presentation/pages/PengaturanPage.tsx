@@ -224,7 +224,7 @@ export const PengaturanPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-[22px] font-bold tracking-tight text-[#0F172A] sm:text-2xl">
+          <h1 className="text-[22px] font-bold tracking-tight text-[#082D69] sm:text-2xl">
             Pengaturan Program & Jejak Audit
           </h1>
           <p className="mt-1 text-sm text-[#475569]">
@@ -235,9 +235,9 @@ export const PengaturanPage: React.FC = () => {
         <button
           type="button"
           onClick={resetDemoData}
-          className="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-medium text-[#475569] hover:bg-slate-50"
+          className="shadow-card inline-flex items-center gap-2 rounded-lg border border-[#BFDBFE] bg-white/90 px-3.5 py-2 text-sm font-medium text-[#082D69] transition-colors hover:bg-[#EFF6FF]"
         >
-          <RotateCcw className="h-4 w-4" />
+          <RotateCcw className="h-4 w-4 text-[#1D4ED8]" />
           <span>Reset Data Demo</span>
         </button>
       </div>
@@ -246,32 +246,32 @@ export const PengaturanPage: React.FC = () => {
       {directorySuccess && <p role="status" aria-live="polite" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">{directorySuccess}</p>}
 
       {/* Periode PKL */}
-      <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 space-y-4">
-        <h2 className="text-base font-semibold text-[#0F172A]">Periode PKL</h2>
+      <section className="shadow-card rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white p-5 space-y-4">
+        <h2 className="text-base font-semibold text-[#082D69]">Periode PKL</h2>
         <form onSubmit={handleAddPeriod} className="grid grid-cols-1 gap-3 sm:grid-cols-4">
           <input
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Nama periode baru (mis. Gelombang I 2027)"
-            className="sm:col-span-2 rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+            className="sm:col-span-2 rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
           />
           <input
             type="date"
             value={startDate}
             onChange={(e) => setStartDate(e.target.value)}
-            className="rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+            className="rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
           />
           <div className="flex gap-2">
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="flex-1 rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+              className="flex-1 rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
             />
             <button
               type="submit"
-              className="inline-flex items-center gap-1 rounded-lg bg-[#1D4ED8] px-3 py-2 text-sm font-medium text-white hover:bg-[#1E40AF]"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#1D4ED8] px-3 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-[#082D69]"
             >
               <Plus className="h-4 w-4" />
               <span>Tambah</span>
@@ -279,17 +279,17 @@ export const PengaturanPage: React.FC = () => {
           </div>
         </form>
 
-        <div className="divide-y divide-[#E2E8F0] border-t border-[#E2E8F0]">
+        <div className="divide-y divide-[#DBEAFE] border-t border-[#DBEAFE]">
           {state.periods.map((p) => (
             <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
               <div>
-                <div className="font-medium text-[#0F172A]">{p.name}</div>
+                <div className="font-semibold text-[#082D69]">{p.name}</div>
                 <div className="text-xs tabular-nums text-[#64748B]">
                   {formatDateId(p.startDate)} – {formatDateId(p.endDate)} • Jam kerja{' '}
                   {p.workStartTime}–{p.workEndTime} WIB
                 </div>
               </div>
-              <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+              <span className="rounded-full bg-[#DBEAFE] px-2.5 py-0.5 text-xs font-semibold text-[#082D69]">
                 {p.status}
               </span>
             </div>
@@ -297,9 +297,9 @@ export const PengaturanPage: React.FC = () => {
         </div>
       </section>
 
-      <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 space-y-4">
+      <section className="shadow-card rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white p-5 space-y-4">
         <div>
-          <h2 className="text-base font-semibold text-[#0F172A]">Sekolah & Kampus</h2>
+          <h2 className="text-base font-semibold text-[#082D69]">Sekolah & Kampus</h2>
           <p className="mt-1 text-sm text-[#64748B]">
             Tambahkan atau ubah institusi asal peserta. Sekolah yang sudah digunakan peserta tidak dapat dihapus.
           </p>
@@ -317,7 +317,7 @@ export const PengaturanPage: React.FC = () => {
                 value={schoolName}
                 onChange={(e) => setSchoolName(e.target.value)}
                 placeholder="Contoh: SMK Negeri 1 Bojonegoro"
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
               />
             </div>
             <div>
@@ -330,7 +330,7 @@ export const PengaturanPage: React.FC = () => {
                 value={schoolAddress}
                 onChange={(e) => setSchoolAddress(e.target.value)}
                 placeholder="Alamat sekolah atau kampus"
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
               />
             </div>
           </div>
@@ -340,14 +340,14 @@ export const PengaturanPage: React.FC = () => {
             <button
               type="submit"
               disabled={isCreatingSchool}
-              className="inline-flex items-center gap-1 rounded-lg bg-[#1D4ED8] px-3 py-2 text-sm font-medium text-white hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center gap-1 rounded-lg bg-[#1D4ED8] px-3 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-[#082D69] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Plus className="h-4 w-4" />
               <span>{isCreatingSchool ? 'Menyimpan...' : 'Tambah sekolah'}</span>
             </button>
           </div>
         </form>
-        <div className="divide-y divide-[#E2E8F0] border-t border-[#E2E8F0]">
+        <div className="divide-y divide-[#DBEAFE] border-t border-[#DBEAFE]">
           {state.schools.length === 0 ? (
             <p className="py-3 text-sm text-[#64748B]">
               Belum ada sekolah. Tambahkan nama sekolah atau kampus melalui formulir di atas.
@@ -366,7 +366,7 @@ export const PengaturanPage: React.FC = () => {
                       maxLength={120}
                       value={editingSchoolName}
                       onChange={(e) => setEditingSchoolName(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                      className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white px-3 py-2 text-sm focus:border-[#1D4ED8]"
                     />
                   </div>
                   <div>
@@ -378,21 +378,21 @@ export const PengaturanPage: React.FC = () => {
                       maxLength={240}
                       value={editingSchoolAddress}
                       onChange={(e) => setEditingSchoolAddress(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                      className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white px-3 py-2 text-sm focus:border-[#1D4ED8]"
                     />
                   </div>
                   <div className="flex gap-2">
                     <button
                       type="submit"
                       disabled={isManagingDirectory}
-                      className="rounded-lg bg-[#1D4ED8] px-3 py-2 text-sm font-medium text-white hover:bg-[#1E40AF] disabled:opacity-60"
+                      className="rounded-lg bg-[#1D4ED8] px-3 py-2 text-sm font-medium text-white hover:bg-[#082D69] disabled:opacity-60"
                     >
                       {isManagingDirectory ? 'Menyimpan...' : 'Simpan'}
                     </button>
                     <button
                       type="button"
                       onClick={() => setEditingSchoolId(null)}
-                      className="rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm font-medium text-[#475569] hover:bg-slate-50"
+                      className="rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm font-medium text-[#082D69] hover:bg-[#EFF6FF]"
                     >
                       Batal
                     </button>
@@ -401,7 +401,7 @@ export const PengaturanPage: React.FC = () => {
               ) : (
                 <>
                   <div>
-                    <div className="text-sm font-medium text-[#0F172A]">{school.name}</div>
+                    <div className="text-sm font-semibold text-[#082D69]">{school.name}</div>
                     {school.address && <div className="mt-0.5 text-xs text-[#64748B]">{school.address}</div>}
                   </div>
                   {isAdmin && (
@@ -414,7 +414,7 @@ export const PengaturanPage: React.FC = () => {
                           setEditingSchoolName(school.name);
                           setEditingSchoolAddress(school.address ?? '');
                         }}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:bg-slate-50"
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#BFDBFE] bg-white/85 px-2.5 py-1.5 text-xs font-medium text-[#082D69] hover:bg-[#EFF6FF]"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                         Ubah
@@ -423,7 +423,7 @@ export const PengaturanPage: React.FC = () => {
                         type="button"
                         onClick={() => handleDeleteSchool(school.id, school.name)}
                         disabled={isManagingDirectory}
-                        className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
+                        className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white/85 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         Hapus
@@ -437,9 +437,9 @@ export const PengaturanPage: React.FC = () => {
         </div>
       </section>
 
-      <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 space-y-4">
+      <section className="shadow-card rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white p-5 space-y-4">
         <div>
-          <h2 className="text-base font-semibold text-[#0F172A]">Pembimbing</h2>
+          <h2 className="text-base font-semibold text-[#082D69]">Pembimbing</h2>
           <p className="mt-1 text-sm text-[#64748B]">
             Akun pembimbing dapat masuk untuk meninjau peserta yang ditugaskan kepadanya.
           </p>
@@ -457,7 +457,7 @@ export const PengaturanPage: React.FC = () => {
                   maxLength={120}
                   value={supervisorName}
                   onChange={(e) => setSupervisorName(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
                 />
               </div>
               <div>
@@ -473,7 +473,7 @@ export const PengaturanPage: React.FC = () => {
                   value={supervisorEmail}
                   onChange={(e) => setSupervisorEmail(e.target.value)}
                   placeholder="nama@instansi.go.id"
-                  className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
                 />
               </div>
               <div>
@@ -491,7 +491,7 @@ export const PengaturanPage: React.FC = () => {
                     aria-describedby="supervisor-password-hint"
                     value={supervisorPassword}
                     onChange={(e) => setSupervisorPassword(e.target.value)}
-                    className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 pr-10 text-sm"
+                    className="w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 pr-10 text-sm focus:border-[#1D4ED8] focus:bg-white"
                   />
                   <button
                     type="button"
@@ -516,7 +516,7 @@ export const PengaturanPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={isCreatingSupervisor}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#1D4ED8] px-3 py-2 text-sm font-medium text-white hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex items-center gap-1 rounded-lg bg-[#1D4ED8] px-3 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-[#082D69] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Plus className="h-4 w-4" />
                 <span>{isCreatingSupervisor ? 'Membuat akun...' : 'Buat akun pembimbing'}</span>
@@ -529,8 +529,8 @@ export const PengaturanPage: React.FC = () => {
           </p>
         ) : null}
         {isAdmin && editingSupervisor && (
-          <form onSubmit={handleUpdateSupervisor} className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4">
-            <p className="mb-3 text-sm font-medium text-[#0F172A]">Ubah data pembimbing</p>
+          <form onSubmit={handleUpdateSupervisor} className="rounded-xl border border-[#BFDBFE]/80 bg-white/80 p-4">
+            <p className="mb-3 text-sm font-semibold text-[#082D69]">Ubah data pembimbing</p>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="edit-supervisor-name" className="block text-xs font-medium text-[#475569]">
@@ -542,7 +542,7 @@ export const PengaturanPage: React.FC = () => {
                   maxLength={120}
                   value={editingSupervisorName}
                   onChange={(e) => setEditingSupervisorName(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white px-3 py-2 text-sm focus:border-[#1D4ED8]"
                 />
               </div>
               <div>
@@ -557,7 +557,7 @@ export const PengaturanPage: React.FC = () => {
                   autoComplete="email"
                   value={editingSupervisorEmail}
                   onChange={(e) => setEditingSupervisorEmail(e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm"
+                  className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white px-3 py-2 text-sm focus:border-[#1D4ED8]"
                 />
                 <p className="mt-1 text-xs text-[#64748B]">Email baru juga menjadi email untuk masuk.</p>
               </div>
@@ -566,23 +566,23 @@ export const PengaturanPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setEditingSupervisorId(null)}
-                className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm font-medium text-[#475569] hover:bg-slate-50"
+                className="rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm font-medium text-[#082D69] hover:bg-[#EFF6FF]"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={isManagingDirectory}
-                className="rounded-lg bg-[#1D4ED8] px-3 py-2 text-sm font-medium text-white hover:bg-[#1E40AF] disabled:opacity-60"
+                className="rounded-lg bg-[#1D4ED8] px-3 py-2 text-sm font-medium text-white hover:bg-[#082D69] disabled:opacity-60"
               >
                 {isManagingDirectory ? 'Menyimpan...' : 'Simpan perubahan'}
               </button>
             </div>
           </form>
         )}
-        <div className="overflow-x-auto border-t border-[#E2E8F0]">
-          <table className="min-w-full divide-y divide-[#E2E8F0] text-left text-sm">
-            <thead className="bg-[#F8FAFC] text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+        <div className="overflow-x-auto border-t border-[#DBEAFE]">
+          <table className="min-w-full divide-y divide-[#DBEAFE] text-left text-sm">
+            <thead className="bg-[#DBEAFE]/35 text-xs font-semibold uppercase tracking-wide text-[#082D69]">
               <tr>
                 <th className="px-3 py-2.5">Nama</th>
                 <th className="px-3 py-2.5">Email</th>
@@ -590,7 +590,7 @@ export const PengaturanPage: React.FC = () => {
                 {isAdmin && <th className="px-3 py-2.5 text-right">Aksi</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+            <tbody className="divide-y divide-[#DBEAFE]">
               {supervisors.length === 0 ? (
                 <tr>
                   <td colSpan={isAdmin ? 4 : 3} className="px-3 py-3 text-sm text-[#64748B]">
@@ -611,8 +611,8 @@ export const PengaturanPage: React.FC = () => {
                       ? 'bg-amber-50 text-amber-800'
                       : 'bg-slate-100 text-slate-600';
                 return (
-                  <tr key={supervisor.id}>
-                    <td className="px-3 py-2.5 font-medium text-[#0F172A]">{supervisor.fullName}</td>
+                  <tr key={supervisor.id} className="transition-colors hover:bg-[#DBEAFE]/30">
+                    <td className="px-3 py-2.5 font-semibold text-[#082D69]">{supervisor.fullName}</td>
                     <td className="px-3 py-2.5 text-[#475569]">{supervisor.email}</td>
                     <td className="px-3 py-2.5">
                       <span className={`rounded-full px-2 py-1 text-xs font-medium ${statusClass}`}>
@@ -630,7 +630,7 @@ export const PengaturanPage: React.FC = () => {
                               setEditingSupervisorName(supervisor.fullName);
                               setEditingSupervisorEmail(supervisor.email);
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:bg-slate-50"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#BFDBFE] bg-white/85 px-2.5 py-1.5 text-xs font-medium text-[#082D69] hover:bg-[#EFF6FF]"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                             Ubah
@@ -647,7 +647,7 @@ export const PengaturanPage: React.FC = () => {
                               )
                             }
                             disabled={isManagingDirectory}
-                            className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium disabled:opacity-60 ${
+                            className={`rounded-lg border bg-white/85 px-2.5 py-1.5 text-xs font-medium disabled:opacity-60 ${
                               supervisor.accountStatus === 'active'
                                 ? 'border-amber-200 text-amber-800 hover:bg-amber-50'
                                 : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
@@ -667,15 +667,15 @@ export const PengaturanPage: React.FC = () => {
       </section>
 
       {/* Akun & Hak Akses */}
-      <section className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
-        <div className="border-b border-[#E2E8F0] px-5 py-3.5">
-          <h2 className="text-base font-semibold text-[#0F172A]">
+      <section className="shadow-card overflow-hidden rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white">
+        <div className="border-b border-[#DBEAFE] px-5 py-3.5">
+          <h2 className="text-base font-semibold text-[#082D69]">
             Daftar Akun & Hak Akses
           </h2>
         </div>
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-[#E2E8F0] text-left text-sm">
-            <thead className="bg-[#F8FAFC] text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+          <table className="min-w-full divide-y divide-[#DBEAFE] text-left text-sm">
+            <thead className="bg-[#DBEAFE]/35 text-xs font-semibold uppercase tracking-wide text-[#082D69]">
               <tr>
                 <th className="px-5 py-3">Nama</th>
                 <th className="px-5 py-3">Email</th>
@@ -683,10 +683,10 @@ export const PengaturanPage: React.FC = () => {
                 <th className="px-5 py-3">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+            <tbody className="divide-y divide-[#DBEAFE]">
               {state.users.map((u) => (
-                <tr key={u.id}>
-                  <td className="px-5 py-3 font-medium text-[#0F172A]">{u.fullName}</td>
+                <tr key={u.id} className="transition-colors hover:bg-[#DBEAFE]/30">
+                  <td className="px-5 py-3 font-semibold text-[#082D69]">{u.fullName}</td>
                   <td className="px-5 py-3 text-[#475569]">{u.email}</td>
                   <td className="px-5 py-3 text-[#475569]">
                     {u.roles.map((r) => ROLE_LABELS[r]).join(', ')}
@@ -702,17 +702,17 @@ export const PengaturanPage: React.FC = () => {
       </section>
 
       {/* Jejak Audit */}
-      <section className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
-        <div className="border-b border-[#E2E8F0] px-5 py-3.5">
-          <h2 className="text-base font-semibold text-[#0F172A]">
+      <section className="shadow-card overflow-hidden rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white">
+        <div className="border-b border-[#DBEAFE] px-5 py-3.5">
+          <h2 className="text-base font-semibold text-[#082D69]">
             Riwayat Audit Aktivitas ({state.auditLogs.length})
           </h2>
         </div>
-        <div className="divide-y divide-[#E2E8F0]">
+        <div className="divide-y divide-[#DBEAFE]">
           {state.auditLogs.slice(0, 15).map((log) => (
-            <div key={log.id} className="flex flex-col gap-1 px-5 py-3 text-xs sm:flex-row sm:items-center sm:justify-between">
+            <div key={log.id} className="flex flex-col gap-1 px-5 py-3 text-xs transition-colors hover:bg-[#DBEAFE]/30 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <span className="font-semibold text-[#0F172A]">{log.action}</span>{' '}
+                <span className="font-semibold text-[#082D69]">{log.action}</span>{' '}
                 <span className="text-[#475569]">
                   oleh {log.actorName} pada {log.entityType} ({log.entityId})
                 </span>

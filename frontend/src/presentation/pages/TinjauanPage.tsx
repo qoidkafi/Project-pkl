@@ -24,7 +24,7 @@ export const TinjauanPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-[22px] font-bold tracking-tight text-[#0F172A] sm:text-2xl">
+        <h1 className="text-[22px] font-bold tracking-tight text-[#082D69] sm:text-2xl">
           Kotak Tinjauan Pembimbing
         </h1>
         <p className="mt-1 text-sm text-[#475569]">
@@ -33,19 +33,19 @@ export const TinjauanPage: React.FC = () => {
       </div>
 
       {/* Antrean Progres Harian */}
-      <section className="rounded-xl border border-[#E2E8F0] bg-white">
-        <div className="border-b border-[#E2E8F0] px-5 py-4">
-          <h2 className="text-base font-semibold text-[#0F172A]">
+      <section className="shadow-card overflow-hidden rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white">
+        <div className="border-b border-[#DBEAFE] px-5 py-4">
+          <h2 className="text-base font-semibold text-[#082D69]">
             Catatan Progres Menunggu Tinjauan ({pendingEntries.length})
           </h2>
         </div>
-        <div className="divide-y divide-[#E2E8F0]">
+        <div className="divide-y divide-[#DBEAFE]">
           {pendingEntries.map((entry) => {
             const enr = state.enrollments.find((e) => e.id === entry.enrollmentId);
             return (
-              <div key={entry.id} className="p-5 space-y-3">
+              <div key={entry.id} className="p-5 space-y-3 transition-colors hover:bg-[#DBEAFE]/25">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-sm font-semibold text-[#0F172A]">
+                  <div className="text-sm font-semibold text-[#082D69]">
                     {enr?.participantName} —{' '}
                     <span className="tabular-nums font-normal text-[#64748B]">
                       {formatDateId(entry.activityDate)}
@@ -56,12 +56,12 @@ export const TinjauanPage: React.FC = () => {
                 <p className="text-sm text-[#0F172A]">{entry.activity}</p>
                 {entry.result && (
                   <p className="text-xs text-[#475569]">
-                    <span className="font-semibold">Hasil:</span> {entry.result}
+                    <span className="font-semibold text-[#082D69]">Hasil:</span> {entry.result}
                   </p>
                 )}
                 {entry.obstacles && (
                   <p className="text-xs text-[#475569]">
-                    <span className="font-semibold">Kendala:</span> {entry.obstacles}
+                    <span className="font-semibold text-[#082D69]">Kendala:</span> {entry.obstacles}
                   </p>
                 )}
 
@@ -70,7 +70,7 @@ export const TinjauanPage: React.FC = () => {
                     value={notes[entry.id] ?? ''}
                     onChange={(e) => setNotes({ ...notes, [entry.id]: e.target.value })}
                     placeholder="Tambahkan umpan balik atau alasan revisi..."
-                    className="flex-1 rounded-lg border border-[#E2E8F0] px-3 py-1.5 text-sm"
+                    className="flex-1 rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-1.5 text-sm focus:border-[#1D4ED8] focus:bg-white"
                   />
                   <div className="flex gap-2">
                     <button
@@ -105,18 +105,18 @@ export const TinjauanPage: React.FC = () => {
       </section>
 
       {/* Antrean Koreksi Absensi */}
-      <section className="rounded-xl border border-[#E2E8F0] bg-white">
-        <div className="border-b border-[#E2E8F0] px-5 py-4">
-          <h2 className="text-base font-semibold text-[#0F172A]">
+      <section className="shadow-card overflow-hidden rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white">
+        <div className="border-b border-[#DBEAFE] px-5 py-4">
+          <h2 className="text-base font-semibold text-[#082D69]">
             Pengajuan Koreksi Absensi ({pendingCorrections.length})
           </h2>
         </div>
-        <div className="divide-y divide-[#E2E8F0]">
+        <div className="divide-y divide-[#DBEAFE]">
           {pendingCorrections.map((corr) => {
             const enr = state.enrollments.find((e) => e.id === corr.enrollmentId);
             return (
-              <div key={corr.id} className="p-5 space-y-3">
-                <div className="text-sm font-semibold text-[#0F172A]">
+              <div key={corr.id} className="p-5 space-y-3 transition-colors hover:bg-[#DBEAFE]/25">
+                <div className="text-sm font-semibold text-[#082D69]">
                   {enr?.participantName} — Tanggal {formatDateId(corr.attendanceDate)}
                 </div>
                 <p className="text-sm text-[#475569]">Alasan: {corr.reason}</p>
@@ -125,7 +125,7 @@ export const TinjauanPage: React.FC = () => {
                     value={notes[corr.id] ?? ''}
                     onChange={(e) => setNotes({ ...notes, [corr.id]: e.target.value })}
                     placeholder="Catatan keputusan koreksi..."
-                    className="flex-1 rounded-lg border border-[#E2E8F0] px-3 py-1.5 text-sm"
+                    className="flex-1 rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-1.5 text-sm focus:border-[#1D4ED8] focus:bg-white"
                   />
                   <div className="flex gap-2">
                     <button

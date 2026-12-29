@@ -152,44 +152,44 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
           <button
             type="button"
             onClick={() => onSelectEnrollment(null)}
-            className="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-sm font-medium text-[#0F172A] hover:bg-slate-50"
+            className="shadow-card inline-flex items-center gap-2 rounded-lg border border-[#BFDBFE] bg-white/90 px-3 py-1.5 text-sm font-medium text-[#082D69] transition-colors hover:bg-[#EFF6FF]"
           >
-            <ArrowLeft className="h-4 w-4" />
+            <ArrowLeft className="h-4 w-4 text-[#1D4ED8]" />
             <span>Kembali ke Daftar Peserta</span>
           </button>
           <StatusBadge label={meta.label} badgeClass={meta.badgeClass} />
         </div>
 
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-6">
-          <h1 className="text-xl font-semibold text-[#0F172A]">
+        <div className="shadow-card rounded-2xl border border-[#BFDBFE] bg-gradient-to-br from-[#DBEAFE] via-[#EFF6FF] to-white p-6">
+          <h1 className="text-xl font-bold text-[#082D69]">
             {selected.participantName}
           </h1>
           <p className="mt-1 text-sm text-[#475569]">
             {selected.schoolName} — {selected.studyProgram} ({selected.participantEmail})
           </p>
 
-          <div className="mt-5 grid grid-cols-1 gap-4 border-t border-[#E2E8F0] pt-5 sm:grid-cols-3">
+          <div className="mt-5 grid grid-cols-1 gap-4 border-t border-[#BFDBFE]/80 pt-5 sm:grid-cols-3">
             <div className="flex items-start gap-2.5">
-              <Building2 className="mt-0.5 h-4 w-4 text-[#64748B]" />
+              <Building2 className="mt-0.5 h-4 w-4 text-[#1D4ED8]" />
               <div>
                 <div className="text-xs text-[#64748B]">Unit Penempatan</div>
-                <div className="text-sm font-medium text-[#0F172A]">{selected.unitName}</div>
+                <div className="text-sm font-semibold text-[#082D69]">{selected.unitName}</div>
               </div>
             </div>
             <div className="flex items-start gap-2.5">
-              <UserCheck className="mt-0.5 h-4 w-4 text-[#64748B]" />
+              <UserCheck className="mt-0.5 h-4 w-4 text-[#1D4ED8]" />
               <div>
                 <div className="text-xs text-[#64748B]">Pembimbing</div>
-                <div className="text-sm font-medium text-[#0F172A]">
+                <div className="text-sm font-semibold text-[#082D69]">
                   {selected.supervisorNames.join(', ') || '-'}
                 </div>
               </div>
             </div>
             <div className="flex items-start gap-2.5">
-              <Calendar className="mt-0.5 h-4 w-4 text-[#64748B]" />
+              <Calendar className="mt-0.5 h-4 w-4 text-[#1D4ED8]" />
               <div>
                 <div className="text-xs text-[#64748B]">Masa PKL</div>
-                <div className="text-sm font-medium tabular-nums text-[#0F172A]">
+                <div className="text-sm font-semibold tabular-nums text-[#082D69]">
                   {formatDateId(selected.startDate)} s.d. {formatDateId(selected.endDate)}
                 </div>
                 <div className="mt-0.5 text-xs tabular-nums text-[#64748B]">
@@ -201,17 +201,17 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
         </div>
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <div className="rounded-xl border border-[#E2E8F0] bg-white">
-            <div className="border-b border-[#E2E8F0] px-5 py-3.5">
-              <h2 className="text-sm font-semibold text-[#0F172A]">Riwayat Kehadiran</h2>
+          <div className="shadow-card overflow-hidden rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white">
+            <div className="border-b border-[#DBEAFE] px-5 py-3.5">
+              <h2 className="text-sm font-semibold text-[#082D69]">Riwayat Kehadiran</h2>
             </div>
-            <div className="divide-y divide-[#E2E8F0]">
+            <div className="divide-y divide-[#DBEAFE]">
               {attList.map((a) => {
                 const am = ATTENDANCE_STATUS_META[a.status];
                 return (
-                  <div key={a.id} className="flex items-center justify-between px-5 py-3">
+                  <div key={a.id} className="flex items-center justify-between px-5 py-3 transition-colors hover:bg-[#DBEAFE]/30">
                     <div>
-                      <div className="text-sm font-medium tabular-nums text-[#0F172A]">
+                      <div className="text-sm font-medium tabular-nums text-[#082D69]">
                         {formatDateId(a.attendanceDate)}
                       </div>
                       <div className="text-xs tabular-nums text-[#64748B]">
@@ -230,17 +230,17 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
             </div>
           </div>
 
-          <div className="rounded-xl border border-[#E2E8F0] bg-white">
-            <div className="border-b border-[#E2E8F0] px-5 py-3.5">
-              <h2 className="text-sm font-semibold text-[#0F172A]">
+          <div className="shadow-card overflow-hidden rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white">
+            <div className="border-b border-[#DBEAFE] px-5 py-3.5">
+              <h2 className="text-sm font-semibold text-[#082D69]">
                 Progres Harian & Proyek ({projects.length} proyek)
               </h2>
             </div>
-            <div className="divide-y divide-[#E2E8F0]">
+            <div className="divide-y divide-[#DBEAFE]">
               {entries.map((d) => {
                 const dm = DAILY_STATUS_META[d.status];
                 return (
-                  <div key={d.id} className="px-5 py-3">
+                  <div key={d.id} className="px-5 py-3 transition-colors hover:bg-[#DBEAFE]/30">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium tabular-nums text-[#64748B]">
                         {formatDateId(d.activityDate)}
@@ -267,7 +267,7 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-[22px] font-bold tracking-tight text-[#0F172A] sm:text-2xl">
+          <h1 className="text-[22px] font-bold tracking-tight text-[#082D69] sm:text-2xl">
             Data Peserta PKL
           </h1>
           <p className="mt-1 text-sm text-[#475569]">
@@ -289,7 +289,7 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
               setAddSuccess(null);
             }}
             disabled={isCreating}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1E40AF]"
+            className="inline-flex items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-[#082D69]"
           >
             <Plus className="h-4 w-4" />
             <span>Tambah Peserta</span>
@@ -306,9 +306,9 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
       {showAddForm && canCreateParticipant && (
         <form
           onSubmit={handleAdd}
-          className="rounded-xl border border-[#E2E8F0] bg-white p-5 space-y-4"
+          className="shadow-card rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white p-5 space-y-4"
         >
-          <h2 className="text-base font-semibold text-[#0F172A]">
+          <h2 className="text-base font-semibold text-[#082D69]">
             Daftarkan Peserta Baru ({activePeriod?.name})
           </h2>
           {addError && <p role="alert" className="text-sm text-red-700">{addError}</p>}
@@ -320,7 +320,7 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder="Contoh: Raka Pratama"
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
               />
             </div>
             <div>
@@ -331,7 +331,7 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nama@sekolah.sch.id"
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
               />
             </div>
             {isSupabaseMode && (
@@ -350,7 +350,7 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
                     aria-describedby="participant-password-hint"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 pr-10 text-sm"
+                    className="w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 pr-10 text-sm focus:border-[#1D4ED8] focus:bg-white"
                   />
                   <button
                     type="button"
@@ -372,7 +372,7 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
               <select
                 value={schoolId}
                 onChange={(e) => setSchoolId(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
               >
                 {state.schools.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -388,7 +388,7 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
                 value={studyProgram}
                 onChange={(e) => setStudyProgram(e.target.value)}
                 placeholder="Contoh: Teknik Komputer & Jaringan"
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
               />
             </div>
             <div>
@@ -396,7 +396,7 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
               <select
                 value={unitId}
                 onChange={(e) => setUnitId(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
               >
                 {state.units.map((u) => (
                   <option key={u.id} value={u.id}>
@@ -411,7 +411,7 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
                 value={selectedSupervisorUserId}
                 required
                 onChange={(e) => setSupervisorUserId(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
               >
                 {supervisors.length === 0 && <option value="">Tidak ada pembimbing aktif</option>}
                 {supervisors.map((s) => (
@@ -437,14 +437,14 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
                 setAddError(null);
               }}
               disabled={isCreating || supervisors.length === 0}
-              className="rounded-lg border border-[#E2E8F0] px-4 py-2 text-sm font-medium text-[#475569] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-lg border border-[#BFDBFE] bg-white/85 px-4 py-2 text-sm font-medium text-[#082D69] hover:bg-[#EFF6FF] disabled:cursor-not-allowed disabled:opacity-60"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isCreating}
-              className="rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white hover:bg-[#082D69] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isCreating
                 ? 'Membuat akun...'
@@ -465,13 +465,13 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Cari nama peserta, sekolah, atau jurusan..."
-            className="w-full rounded-lg border border-[#E2E8F0] bg-white py-2 pl-9 pr-3 text-sm"
+            className="shadow-card w-full rounded-lg border border-[#BFDBFE] bg-white/90 py-2 pl-9 pr-3 text-sm focus:border-[#1D4ED8] focus:bg-white"
           />
         </div>
         <select
           value={unitFilter}
           onChange={(e) => setUnitFilter(e.target.value)}
-          className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm"
+          className="shadow-card rounded-lg border border-[#BFDBFE] bg-white/90 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
         >
           <option value="all">Semua Bidang</option>
           {state.units.map((u) => (
@@ -483,10 +483,10 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
       </div>
 
       {/* Table */}
-      <div className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
+      <div className="shadow-card overflow-hidden rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white">
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-[#E2E8F0] text-left text-sm">
-            <thead className="bg-[#F8FAFC] text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+          <table className="min-w-full divide-y divide-[#DBEAFE] text-left text-sm">
+            <thead className="bg-[#DBEAFE]/35 text-xs font-semibold uppercase tracking-wide text-[#082D69]">
               <tr>
                 <th className="px-5 py-3">Peserta</th>
                 <th className="px-5 py-3">Asal & Jurusan</th>
@@ -496,13 +496,13 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
                 <th className="px-5 py-3 text-right">Aksi</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+            <tbody className="divide-y divide-[#DBEAFE]">
               {filtered.map((enr) => {
                 const days = calcCalendarDaysElapsed(enr.startDate, enr.endDate);
                 const meta = ENROLLMENT_STATUS_META[enr.status];
                 return (
-                  <tr key={enr.id} className="hover:bg-slate-50/70">
-                    <td className="px-5 py-3.5 font-medium text-[#0F172A]">
+                  <tr key={enr.id} className="transition-colors hover:bg-[#DBEAFE]/30">
+                    <td className="px-5 py-3.5 font-semibold text-[#082D69]">
                       {enr.participantName}
                     </td>
                     <td className="px-5 py-3.5 text-[#475569]">
