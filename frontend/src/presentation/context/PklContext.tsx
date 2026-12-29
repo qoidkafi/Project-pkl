@@ -14,6 +14,7 @@ import {
   Project,
   ReportSourceRef,
   RoleCode,
+  School,
   UserAccount,
 } from '../../domain/models/domain';
 import { DemoDataFactory } from '../../infrastructure/demo/seedData';
@@ -157,6 +158,15 @@ interface PklContextValue {
     workStartTime: string;
     workEndTime: string;
   }) => void;
+  addSchool: (input: {
+    name: string;
+    address?: string;
+  }) => Promise<{ ok: boolean; message?: string }>;
+  addSupervisorAccount: (input: {
+    fullName: string;
+    email: string;
+    password: string;
+  }) => Promise<{ ok: boolean; message?: string }>;
   addParticipantEnrollment: (input: {
     fullName: string;
     email: string;
@@ -913,6 +923,113 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   };
 
+  const addSchool: PklContextValue['addSchool'] = async (input) => {
+    if (!canManageProgram) {
+      return { ok: false, message: 'Hanya admin atau pengelola program yang dapat menambahkan sekolah.' };
+    }
+
+    const name = input.name.trim();
+    const address = input.address?.trim();
+    if (!name) {
+      return { ok: false, message: 'Masukkan nama sekolah.' };
+    }
+    if (state.schools.some((school) => school.name.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+      return { ok: false, message: 'Sekolah dengan nama tersebut sudah terdaftar.' };
+    }
+
+    const school: School = {
+      id: `sch-${crypto.randomUUID()}`,
+      name,
+      ...(address ? { address } : {}),
+    };
+    const audit = auditLogService.create('SCHOOL_CREATED', 'schools', school.id);
+
+    if (supabaseConfigured) {
+      if (!supabase || !stateRepository || !authUserId || !remoteStateReady) {
+        return { ok: false, message: 'Sesi Supabase belum siap. Masuk kembali, lalu coba lagi.' };
+      }
+      const { error } = await supabase.from('app_documents').insert([
+        { collection_path: 'schools', id: school.id, data: school },
+        { collection_path: 'audit_logs', id: audit.id, data: audit },
+      ]);
+      if (error) {
+        setSyncError(error.message);
+        return { ok: false, message: 'Sekolah gagal disimpan. Periksa koneksi, lalu coba lagi.' };
+      }
+
+      try {
+        const { state: loadedState } = await stateRepository.load();
+        setState(loadedState);
+        setSyncError(null);
+      } catch {
+        setSyncError('Sekolah tersimpan, tetapi daftar terbaru gagal dimuat ulang.');
+        return { ok: true, message: 'Sekolah tersimpan. Muat ulang halaman untuk melihat daftar terbaru.' };
+      }
+      return { ok: true };
+    }
+
+    setState((prev) => ({
+      ...prev,
+      schools: [school, ...prev.schools],
+      auditLogs: [audit, ...prev.auditLogs],
+    }));
+    return { ok: true };
+  };
+
+  const addSupervisorAccount: PklContextValue['addSupervisorAccount'] = async (input) => {
+    if (!currentUser.roles.includes('admin')) {
+      return { ok: false, message: 'Hanya admin yang dapat membuat akun pembimbing.' };
+    }
+    if (!supabaseConfigured) {
+      return { ok: false, message: 'Akun pembimbing hanya dapat dibuat saat Supabase terhubung.' };
+    }
+    if (!supabase || !stateRepository || !authUserId || !remoteStateReady) {
+      return { ok: false, message: 'Sesi Supabase belum siap. Masuk kembali, lalu coba lagi.' };
+    }
+
+    const { data, error } = await supabase.functions.invoke<{ ok: boolean }>(
+      'create-supervisor',
+      {
+        body: {
+          fullName: input.fullName,
+          email: input.email,
+          password: input.password,
+        },
+      }
+    );
+    if (error) {
+      let message = error.message;
+      if (error.context instanceof Response) {
+        const responseBody = await error.context.clone().json().catch(() => null);
+        if (
+          typeof responseBody === 'object' &&
+          responseBody !== null &&
+          'error' in responseBody &&
+          typeof responseBody.error === 'string'
+        ) {
+          message = responseBody.error;
+        }
+      }
+      return { ok: false, message };
+    }
+    if (!data?.ok) {
+      return { ok: false, message: 'Supabase tidak mengonfirmasi pembuatan akun pembimbing.' };
+    }
+
+    try {
+      const { state: loadedState } = await stateRepository.load();
+      setState(loadedState);
+      setSyncError(null);
+      return { ok: true };
+    } catch {
+      setSyncError('Akun pembimbing dibuat, tetapi data terbaru gagal dimuat ulang.');
+      return {
+        ok: true,
+        message: 'Akun pembimbing dibuat. Muat ulang halaman untuk melihat daftar terbaru.',
+      };
+    }
+  };
+
   const addParticipantEnrollment: PklContextValue['addParticipantEnrollment'] = async (input) => {
     if (supabaseConfigured) {
       if (!supabase || !stateRepository || !authUserId) {
@@ -1066,6 +1183,8 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         approveReportVersion,
         requestReportRevision,
         addPeriod,
+        addSchool,
+        addSupervisorAccount,
         addParticipantEnrollment,
         resetDemoData,
       }}

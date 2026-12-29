@@ -9,3 +9,6 @@ enabled = false
 
 [functions.create-participant]
 verify_jwt = true
+
+[functions.create-supervisor]
+verify_jwt = true
