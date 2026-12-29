@@ -22,7 +22,18 @@ Aplikasi React dan TypeScript untuk pemantauan PKL. Autentikasi dan penyimpanan 
       'Administrator', 'active', array['admin']);
    ```
    Ganti UUID dan email agar sama dengan akun yang dibuat. Profil peran lain perlu didaftarkan oleh administrator. Aplikasi tidak membuka pendaftaran akun publik.
-   Buat akun peserta di Supabase Auth dan profil dengan peran `participant` sebelum mendaftarkan peserta tersebut di aplikasi.
+## Membuat akun peserta
+
+Form pendaftaran membuat akun Supabase Auth, profil `participant`, dan data pendaftaran sekaligus. Hanya akun dengan peran `admin` yang dapat menjalankannya.
+
+Deploy Edge Function dari direktori proyek:
+
+```powershell
+supabase link --project-ref ID_PROYEK
+supabase functions deploy create-participant
+```
+
+Edge Function memakai kunci rahasia default yang disediakan runtime melalui `SUPABASE_SECRET_KEYS`, dengan fallback ke `SUPABASE_SERVICE_ROLE_KEY` pada proyek yang masih memakai kunci lama. Kunci rahasia tidak perlu dimasukkan ke frontend atau Git. Kata sandi awal hanya dikirim ke Auth; aplikasi tidak menyimpannya di profil.
 
 ## Menjalankan frontend
 

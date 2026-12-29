@@ -6,3 +6,6 @@ schema_paths = []
 
 [db.seed]
 enabled = false
+
+[functions.create-participant]
+verify_jwt = true

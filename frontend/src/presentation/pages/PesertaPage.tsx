@@ -20,20 +20,33 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
   selectedEnrollmentId,
   onSelectEnrollment,
 }) => {
-  const { state, visibleEnrollments, canManageProgram, addParticipantEnrollment } = usePkl();
+  const {
+    state,
+    currentUser,
+    visibleEnrollments,
+    canManageProgram,
+    isSupabaseMode,
+    addParticipantEnrollment,
+  } = usePkl();
   const [query, setQuery] = useState('');
   const [unitFilter, setUnitFilter] = useState('all');
   const [showAddForm, setShowAddForm] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
+  const [addSuccess, setAddSuccess] = useState<string | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [schoolId, setSchoolId] = useState(state.schools[0]?.id ?? '');
   const [studyProgram, setStudyProgram] = useState('');
   const [unitId, setUnitId] = useState(state.units[0]?.id ?? '');
   const supervisors = state.users.filter((u) => u.roles.includes('supervisor'));
   const [supervisorUserId, setSupervisorUserId] = useState(supervisors[0]?.id ?? '');
   const activePeriod = state.periods.find((p) => p.status === 'active') ?? state.periods[0];
+  const canCreateParticipant = isSupabaseMode
+    ? currentUser.roles.includes('admin')
+    : canManageProgram;
 
   const filtered = useMemo(() => {
     return visibleEnrollments.filter((e) => {
@@ -54,27 +67,42 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
 
   const handleAdd = async (ev: React.FormEvent) => {
     ev.preventDefault();
-    if (!fullName.trim() || !email.trim() || !activePeriod) return;
-    const result = await addParticipantEnrollment({
-      fullName: fullName.trim(),
-      email: email.trim(),
-      schoolId,
-      studyProgram: studyProgram.trim() || 'Umum',
-      periodId: activePeriod.id,
-      unitId,
-      supervisorUserId,
-      startDate: activePeriod.startDate,
-      endDate: activePeriod.endDate,
-    });
-    if (!result.ok) {
-      setAddError(result.message ?? 'Gagal menyimpan data peserta.');
-      return;
-    }
+    if (isCreating || !fullName.trim() || !email.trim() || !activePeriod) return;
+    setIsCreating(true);
     setAddError(null);
-    setFullName('');
-    setEmail('');
-    setStudyProgram('');
-    setShowAddForm(false);
+    setAddSuccess(null);
+    try {
+      const result = await addParticipantEnrollment({
+        fullName: fullName.trim(),
+        email: email.trim(),
+        password: password || undefined,
+        schoolId,
+        studyProgram: studyProgram.trim() || 'Umum',
+        periodId: activePeriod.id,
+        unitId,
+        supervisorUserId,
+        startDate: activePeriod.startDate,
+        endDate: activePeriod.endDate,
+      });
+      if (!result.ok) {
+        setAddError(result.message ?? 'Gagal membuat akun peserta.');
+        return;
+      }
+      setFullName('');
+      setEmail('');
+      setPassword('');
+      setStudyProgram('');
+      setShowAddForm(false);
+      setAddSuccess(
+        isSupabaseMode
+          ? 'Akun dan pendaftaran peserta berhasil dibuat. Bagikan kata sandi awal melalui kanal yang aman.'
+          : 'Data peserta berhasil disimpan.'
+      );
+    } catch (error) {
+      setAddError(error instanceof Error ? error.message : 'Gagal membuat akun peserta.');
+    } finally {
+      setIsCreating(false);
+    }
   };
 
   if (selected) {
@@ -218,10 +246,17 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
           </p>
         </div>
 
-        {canManageProgram && (
+        {canCreateParticipant && (
           <button
             type="button"
-            onClick={() => setShowAddForm((v) => !v)}
+            onClick={() => {
+              const nextVisible = !showAddForm;
+              setShowAddForm(nextVisible);
+              if (!nextVisible) setPassword('');
+              setAddError(null);
+              setAddSuccess(null);
+            }}
+            disabled={isCreating}
             className="inline-flex items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1E40AF]"
           >
             <Plus className="h-4 w-4" />
@@ -230,7 +265,13 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
         )}
       </div>
 
-      {showAddForm && canManageProgram && (
+      {addSuccess && (
+        <p role="status" aria-live="polite" className="text-sm text-green-800">
+          {addSuccess}
+        </p>
+      )}
+
+      {showAddForm && canCreateParticipant && (
         <form
           onSubmit={handleAdd}
           className="rounded-xl border border-[#E2E8F0] bg-white p-5 space-y-4"
@@ -261,6 +302,28 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
                 className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
               />
             </div>
+            {isSupabaseMode && (
+              <div>
+                <label htmlFor="participant-password" className="block text-xs font-medium text-[#475569]">
+                  Kata Sandi Awal
+                </label>
+                <input
+                  id="participant-password"
+                  required
+                  type="password"
+                  minLength={8}
+                  maxLength={128}
+                  autoComplete="new-password"
+                  aria-describedby="participant-password-hint"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                />
+                <p id="participant-password-hint" className="mt-1 text-xs text-[#64748B]">
+                  Minimal 8 karakter. Bagikan kata sandi ini melalui kanal yang aman.
+                </p>
+              </div>
+            )}
             <div>
               <label className="block text-xs font-medium text-[#475569]">Asal Sekolah / Kampus</label>
               <select
@@ -317,16 +380,26 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
           <div className="flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => setShowAddForm(false)}
-              className="rounded-lg border border-[#E2E8F0] px-4 py-2 text-sm font-medium text-[#475569] hover:bg-slate-50"
+              onClick={() => {
+                setShowAddForm(false);
+                setPassword('');
+                setAddError(null);
+              }}
+              disabled={isCreating}
+              className="rounded-lg border border-[#E2E8F0] px-4 py-2 text-sm font-medium text-[#475569] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
             >
               Batal
             </button>
             <button
               type="submit"
-              className="rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1E40AF]"
+              disabled={isCreating}
+              className="rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Simpan Peserta
+              {isCreating
+                ? 'Membuat akun...'
+                : isSupabaseMode
+                  ? 'Buat Akun & Daftarkan'
+                  : 'Simpan Peserta'}
             </button>
           </div>
         </form>

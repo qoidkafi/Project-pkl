@@ -160,6 +160,7 @@ interface PklContextValue {
   addParticipantEnrollment: (input: {
     fullName: string;
     email: string;
+    password?: string;
     schoolId: string;
     studyProgram: string;
     periodId: string;
@@ -913,9 +914,65 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const addParticipantEnrollment: PklContextValue['addParticipantEnrollment'] = async (input) => {
-    if (supabaseConfigured && !authUserId) {
-      return { ok: false, message: 'Sesi Supabase belum siap. Silakan masuk kembali.' };
+    if (supabaseConfigured) {
+      if (!supabase || !stateRepository || !authUserId) {
+        return { ok: false, message: 'Sesi Supabase belum siap. Silakan masuk kembali.' };
+      }
+      if (!currentUser.roles.includes('admin')) {
+        return { ok: false, message: 'Hanya admin yang dapat membuat akun peserta.' };
+      }
+      if (!input.password) {
+        return { ok: false, message: 'Masukkan kata sandi awal untuk akun peserta.' };
+      }
+
+      const { data, error } = await supabase.functions.invoke<{ ok: boolean }>(
+        'create-participant',
+        {
+          body: {
+            fullName: input.fullName,
+            email: input.email,
+            password: input.password,
+            schoolId: input.schoolId,
+            studyProgram: input.studyProgram,
+            periodId: input.periodId,
+            unitId: input.unitId,
+            supervisorUserId: input.supervisorUserId,
+          },
+        }
+      );
+      if (error) {
+        let message = error.message;
+        if (error.context instanceof Response) {
+          const responseBody = await error.context.clone().json().catch(() => null);
+          if (
+            typeof responseBody === 'object' &&
+            responseBody !== null &&
+            'error' in responseBody &&
+            typeof responseBody.error === 'string'
+          ) {
+            message = responseBody.error;
+          }
+        }
+        return { ok: false, message };
+      }
+      if (!data?.ok) {
+        return { ok: false, message: 'Supabase tidak mengonfirmasi pembuatan akun.' };
+      }
+
+      try {
+        const { state: loadedState } = await stateRepository.load();
+        setState(loadedState);
+        setSyncError(null);
+        return { ok: true };
+      } catch {
+        setSyncError('Akun dibuat, tetapi data terbaru gagal dimuat ulang.');
+        return {
+          ok: false,
+          message: 'Akun sudah dibuat, tetapi daftar belum diperbarui. Muat ulang halaman.',
+        };
+      }
     }
+
     const now = new Date().toISOString();
     const school = state.schools.find((s) => s.id === input.schoolId);
     const period = state.periods.find((p) => p.id === input.periodId);
@@ -924,12 +981,6 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const existingUser = state.users.find(
       (user) => user.email.toLowerCase() === input.email.trim().toLowerCase()
     );
-    if (supabaseConfigured && !existingUser) {
-      return {
-        ok: false,
-        message: 'Buat akun Supabase dan profil peserta terlebih dahulu.',
-      };
-    }
     if (existingUser && !existingUser.roles.includes('participant')) {
       return { ok: false, message: 'Email tersebut bukan akun peserta.' };
     }
