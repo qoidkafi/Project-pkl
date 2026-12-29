@@ -17,19 +17,22 @@ import {
   UserAccount,
 } from '../../domain/models/domain';
 import { DemoDataFactory } from '../../infrastructure/demo/seedData';
-import { firebaseClient } from '../../infrastructure/firebase/FirebaseClient';
 import { localStateRepository } from '../../infrastructure/repositories/LocalStateRepository';
-import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { collection, doc, getDocs, setDoc } from 'firebase/firestore';
+import {
+  emptyAppState,
+  SupabaseStateRepository,
+} from '../../infrastructure/supabase/SupabaseStateRepository';
+import {
+  supabase,
+  supabaseConfigured,
+} from '../../infrastructure/supabase/SupabaseClient';
 import { AccessPolicy } from '../../application/services/AccessPolicy';
 import { AiDraftService } from '../../application/services/AiDraftService';
 import { AuditLogService } from '../../application/services/AuditLogService';
 
-const { auth, db, isConfigured: isFirebaseConfigured, apiBaseUrl } = firebaseClient;
 const AUTH_SESSION_KEY = 'sipkl_kominfo_bjn_auth_uid';
 
-// Kredensial khusus Mode Demo Lokal (sinkron dengan akun-demo-sipkl.csv).
-// Pada mode Firebase produksi, autentikasi ditangani sepenuhnya oleh Firebase Auth.
+// Kredensial khusus mode demo lokal.
 const DEMO_PASSWORDS: Record<string, string> = {
   'pengelola.pkl@bojonegorokab.go.id': 'KominfoBjn#2026',
   'budi.santoso@bojonegorokab.go.id': 'Pembimbing#App2026',
@@ -46,7 +49,8 @@ interface PklContextValue {
   currentUser: UserAccount;
   isAuthenticated: boolean;
   activeRole: RoleCode;
-  isFirebaseMode: boolean;
+  isSupabaseMode: boolean;
+  syncError: string | null;
   login: (email: string, password: string) => Promise<{ ok: boolean; message?: string }>;
   logout: () => Promise<void>;
   setCurrentUserById: (userId: string) => void;
@@ -163,29 +167,38 @@ interface PklContextValue {
     supervisorUserId: string;
     startDate: string;
     endDate: string;
-  }) => void;
+  }) => Promise<{ ok: boolean; message?: string }>;
   resetDemoData: () => void;
 }
 
 const PklContext = createContext<PklContextValue | null>(null);
 
 export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const stateRepository = useMemo(
+    () => (supabase ? new SupabaseStateRepository(supabase) : null),
+    []
+  );
   const [state, setState] = useState<AppDatabaseState>(() =>
-    localStateRepository.load(DemoDataFactory.create)
+    supabaseConfigured ? emptyAppState() : localStateRepository.load(DemoDataFactory.create)
   );
   const [currentUserId, setCurrentUserId] = useState<string | null>(() => {
+    if (supabaseConfigured) return null;
     try {
       return localStorage.getItem(AUTH_SESSION_KEY);
     } catch {
       return null;
     }
   });
+  const [authUserId, setAuthUserId] = useState<string | null>(null);
+  const [remoteStateReady, setRemoteStateReady] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   useEffect(() => {
-    localStateRepository.save(state);
+    if (!supabaseConfigured) localStateRepository.save(state);
   }, [state]);
 
   useEffect(() => {
+    if (supabaseConfigured) return;
     try {
       if (currentUserId) {
         localStorage.setItem(AUTH_SESSION_KEY, currentUserId);
@@ -197,28 +210,59 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [currentUserId]);
 
-  // Jika Firebase dikonfigurasi, sinkronkan pembacaan awal dari Firestore bila tersedia
   useEffect(() => {
-    if (!isFirebaseConfigured || !db) return;
-    let active = true;
-    (async () => {
-      try {
-        const snap = await getDocs(collection(db!, 'enrollments'));
-        if (active && !snap.empty) {
-          const remoteEnrollments = snap.docs.map((d) => ({ id: d.id, ...d.data() })) as Enrollment[];
-          setState((prev) => ({ ...prev, enrollments: remoteEnrollments }));
-        }
-      } catch {
-        // Fallback ke state lokal jika aturan Firestore belum mengizinkan baca anonim
+    if (!supabase) return;
+    const { data: authState } = supabase.auth.onAuthStateChange((_event, session) => {
+      setAuthUserId(session?.user.id ?? null);
+      if (!session) {
+        setCurrentUserId(null);
+        setRemoteStateReady(false);
+        setState(emptyAppState());
+        setSyncError(null);
       }
-    })();
+    });
+    return () => authState.subscription.unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    if (!supabase || !stateRepository || !authUserId) return;
+    let active = true;
+    setRemoteStateReady(false);
+    void stateRepository.load().then(({ state: loadedState, user }) => {
+      if (!active) return;
+      setState(loadedState);
+      setCurrentUserId(user.id);
+      setRemoteStateReady(true);
+      setSyncError(null);
+    }).catch((error: unknown) => {
+      if (active) {
+        setSyncError(error instanceof Error ? error.message : 'Gagal memuat data Supabase.');
+      }
+    });
     return () => {
       active = false;
     };
-  }, []);
+  }, [authUserId, stateRepository]);
+
+  useEffect(() => {
+    if (!supabaseConfigured || !stateRepository || !remoteStateReady || !currentUserId) return;
+    void stateRepository.save(state).then(() => {
+      setSyncError(null);
+    }).catch((error: unknown) => {
+      setSyncError(error instanceof Error ? error.message : 'Gagal menyimpan data ke Supabase.');
+    });
+  }, [currentUserId, remoteStateReady, state, stateRepository]);
 
   const currentUser = useMemo(() => {
-    return state.users.find((u) => u.id === currentUserId) ?? state.users[0];
+    return state.users.find((u) => u.id === currentUserId) ?? state.users[0] ?? {
+      id: '',
+      email: '',
+      fullName: 'Pengguna',
+      accountStatus: 'disabled',
+      roles: ['participant'],
+      createdAt: '',
+      updatedAt: '',
+    };
   }, [state.users, currentUserId]);
 
   const isAuthenticated = Boolean(
@@ -231,16 +275,31 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   ): Promise<{ ok: boolean; message?: string }> => {
     const normalizedEmail = email.trim().toLowerCase();
 
-    if (isFirebaseConfigured && auth) {
+    if (supabase) {
       try {
-        const cred = await signInWithEmailAndPassword(auth, normalizedEmail, password);
-        const matched = state.users.find(
-          (u) => u.email.toLowerCase() === normalizedEmail
-        );
-        setCurrentUserId(matched?.id ?? cred.user.uid);
+        if (!stateRepository) {
+          return { ok: false, message: 'Repositori Supabase belum siap.' };
+        }
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: normalizedEmail,
+          password,
+        });
+        if (error || !data.user) {
+          return { ok: false, message: error?.message ?? 'Autentikasi Supabase gagal.' };
+        }
+        const { state: loadedState, user } = await stateRepository.load();
+        setState(loadedState);
+        setCurrentUserId(user.id);
+        setAuthUserId(data.user.id);
+        setRemoteStateReady(true);
+        setSyncError(null);
         return { ok: true };
-      } catch {
-        return { ok: false, message: 'Email atau kata sandi Firebase tidak valid.' };
+      } catch (error) {
+        await supabase.auth.signOut();
+        return {
+          ok: false,
+          message: error instanceof Error ? error.message : 'Gagal memuat data Supabase.',
+        };
       }
     }
 
@@ -261,11 +320,11 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const logout = async () => {
-    if (isFirebaseConfigured && auth) {
-      try {
-        await signOut(auth);
-      } catch {
-        // ignore
+    if (supabase) {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        setSyncError(error.message);
+        return;
       }
     }
     setCurrentUserId(null);
@@ -294,6 +353,9 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   ) => [auditLogService.create(action, entityType, entityId, reason), ...prev.auditLogs];
 
   const checkIn = async (enrollmentId: string, status: AttendanceStatus = 'present') => {
+    if (supabaseConfigured && !authUserId) {
+      return { ok: false, message: 'Sesi Supabase belum siap. Silakan masuk kembali.' };
+    }
     const today = new Date().toISOString().slice(0, 10);
     const exists = state.attendance.find(
       (a) => a.enrollmentId === enrollmentId && a.attendanceDate === today
@@ -316,53 +378,30 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       createdAt: now,
       updatedAt: now,
     };
-
-    if (isFirebaseConfigured && db && auth?.currentUser) {
-      try {
-        const token = await auth.currentUser.getIdToken();
-        await fetch(`${apiBaseUrl}/attendance/check-in`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ enrollmentId, attendanceDate: today, status }),
-        });
-      } catch {
-        // fallback ke state lokal
-      }
-    }
+    const savedRecord = newRec;
 
     setState((prev) => ({
       ...prev,
-      attendance: [newRec, ...prev.attendance],
-      auditLogs: appendAudit(prev, 'ATTENDANCE_CHECK_IN', 'attendance', newRec.id),
+      attendance: [savedRecord, ...prev.attendance],
+      auditLogs: appendAudit(prev, 'ATTENDANCE_CHECK_IN', 'attendance', savedRecord.id),
     }));
     return { ok: true, message: 'Absensi masuk berhasil dicatat.' };
   };
 
   const checkOut = async (attendanceId: string) => {
+    if (supabaseConfigured && !authUserId) {
+      return { ok: false, message: 'Sesi Supabase belum siap. Silakan masuk kembali.' };
+    }
     const target = state.attendance.find((a) => a.id === attendanceId);
     if (!target) return { ok: false, message: 'Data absensi tidak ditemukan.' };
     if (target.checkOutAt) return { ok: false, message: 'Waktu pulang sudah tercatat.' };
     const now = new Date().toISOString();
-
-    if (isFirebaseConfigured && auth?.currentUser) {
-      try {
-        const token = await auth.currentUser.getIdToken();
-        await fetch(`${apiBaseUrl}/attendance/${attendanceId}/check-out`, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-        });
-      } catch {
-        // fallback
-      }
-    }
+    const savedRecord = { ...target, checkOutAt: now, updatedAt: now };
 
     setState((prev) => ({
       ...prev,
       attendance: prev.attendance.map((a) =>
-        a.id === attendanceId ? { ...a, checkOutAt: now, updatedAt: now } : a
+        a.id === attendanceId ? savedRecord : a
       ),
       auditLogs: appendAudit(prev, 'ATTENDANCE_CHECK_OUT', 'attendance', attendanceId),
     }));
@@ -705,7 +744,7 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       state,
       currentUser,
       input,
-      isFirebaseConfigured
+      supabaseConfigured
     );
 
     setState((prev) => ({
@@ -873,16 +912,31 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   };
 
-  const addParticipantEnrollment: PklContextValue['addParticipantEnrollment'] = (input) => {
+  const addParticipantEnrollment: PklContextValue['addParticipantEnrollment'] = async (input) => {
+    if (supabaseConfigured && !authUserId) {
+      return { ok: false, message: 'Sesi Supabase belum siap. Silakan masuk kembali.' };
+    }
     const now = new Date().toISOString();
     const school = state.schools.find((s) => s.id === input.schoolId);
     const period = state.periods.find((p) => p.id === input.periodId);
     const unit = state.units.find((u) => u.id === input.unitId);
     const sup = state.users.find((u) => u.id === input.supervisorUserId);
-    const userId = `usr-par-${Date.now()}`;
+    const existingUser = state.users.find(
+      (user) => user.email.toLowerCase() === input.email.trim().toLowerCase()
+    );
+    if (supabaseConfigured && !existingUser) {
+      return {
+        ok: false,
+        message: 'Buat akun Supabase dan profil peserta terlebih dahulu.',
+      };
+    }
+    if (existingUser && !existingUser.roles.includes('participant')) {
+      return { ok: false, message: 'Email tersebut bukan akun peserta.' };
+    }
+    const userId = existingUser?.id ?? `usr-par-${Date.now()}`;
     const enrId = `enr-${Date.now()}`;
 
-    const newUser: UserAccount = {
+    const newUser: UserAccount = existingUser ?? {
       id: userId,
       email: input.email,
       fullName: input.fullName,
@@ -914,17 +968,15 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setState((prev) => ({
       ...prev,
-      users: [...prev.users, newUser],
+      users: existingUser ? prev.users : [...prev.users, newUser],
       enrollments: [newEnrollment, ...prev.enrollments],
       auditLogs: appendAudit(prev, 'ENROLLMENT_CREATED', 'enrollments', enrId),
     }));
-
-    if (isFirebaseConfigured && db) {
-      setDoc(doc(db, 'enrollments', enrId), newEnrollment).catch(() => {});
-    }
+    return { ok: true };
   };
 
   const resetDemoData = () => {
+    if (supabaseConfigured) return;
     const fresh = DemoDataFactory.create();
     setState(fresh);
     localStateRepository.save(fresh);
@@ -937,10 +989,13 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         currentUser,
         isAuthenticated,
         activeRole,
-        isFirebaseMode: isFirebaseConfigured,
+        isSupabaseMode: supabaseConfigured,
+        syncError,
         login,
         logout,
-        setCurrentUserById: setCurrentUserId,
+        setCurrentUserById: (userId) => {
+          if (!supabaseConfigured) setCurrentUserId(userId);
+        },
         visibleEnrollments,
         canManageProgram,
         canReviewAny,

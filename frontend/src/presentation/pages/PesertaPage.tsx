@@ -24,6 +24,7 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
   const [query, setQuery] = useState('');
   const [unitFilter, setUnitFilter] = useState('all');
   const [showAddForm, setShowAddForm] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -51,10 +52,10 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
 
   const selected = visibleEnrollments.find((e) => e.id === selectedEnrollmentId);
 
-  const handleAdd = (ev: React.FormEvent) => {
+  const handleAdd = async (ev: React.FormEvent) => {
     ev.preventDefault();
     if (!fullName.trim() || !email.trim() || !activePeriod) return;
-    addParticipantEnrollment({
+    const result = await addParticipantEnrollment({
       fullName: fullName.trim(),
       email: email.trim(),
       schoolId,
@@ -65,6 +66,11 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
       startDate: activePeriod.startDate,
       endDate: activePeriod.endDate,
     });
+    if (!result.ok) {
+      setAddError(result.message ?? 'Gagal menyimpan data peserta.');
+      return;
+    }
+    setAddError(null);
     setFullName('');
     setEmail('');
     setStudyProgram('');
@@ -232,6 +238,7 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
           <h2 className="text-base font-semibold text-[#0F172A]">
             Daftarkan Peserta Baru ({activePeriod?.name})
           </h2>
+          {addError && <p role="alert" className="text-sm text-red-700">{addError}</p>}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <label className="block text-xs font-medium text-[#475569]">Nama Lengkap</label>

@@ -2,6 +2,8 @@
 
 Dokumen ini merangkum seluruh percakapan, keputusan desain, arsitektur kode, serta fitur yang telah dibangun dalam proyek **SIPKL Kominfo Kabupaten Bojonegoro** agar dapat dilanjutkan dengan mulus oleh agen atau pengembang berikutnya.
 
+> Arsip ini mendokumentasikan tahap sebelum migrasi. Firebase sudah diganti dengan Supabase; gunakan `README.md` dan folder `supabase/` untuk konfigurasi saat ini.
+
 ---
 
 ## 1. Konteks Awal & Sumber Rancangan

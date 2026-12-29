@@ -15,6 +15,6 @@ Membuat perkembangan, kehadiran, progres harian, proyek, milestone, dan laporan 
 
 ## Prinsip & Batasan Produk
 - **Human-in-the-loop**: Keluaran AI selalu ditandai sebagai **Draf AI**, menyertakan rentang tanggal dan tautan catatan sumber, memisahkan fakta tercatat dari interpretasi, serta wajib ditinjau/disetujui manusia.
-- **Privasi & Keamanan**: Tidak menggunakan pemindaian wajah atau pelacakan GPS terus-menerus sebagai bawaan. Hak akses diverifikasi di sisi server (Firestore Security Rules & Cloud Functions).
+- **Privasi & Keamanan**: Tidak menggunakan pemindaian wajah atau pelacakan GPS terus-menerus sebagai bawaan. Hak akses diverifikasi di sisi server melalui kebijakan Row Level Security Supabase.
 - **Jejak Audit**: Koreksi absensi, revisi progres harian, perubahan milestone, dan persetujuan laporan menyimpan riwayat perubahan dan aktor.
 - **Konsistensi Istilah**: `peserta`, `pembimbing`, `periode PKL`, `kehadiran`, `progres harian`, `proyek`, `milestone`, `laporan`, `draf AI`.

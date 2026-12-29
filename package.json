@@ -4,11 +4,10 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "npm --prefix frontend run dev",
-    "build": "npm --prefix frontend run build && npm --prefix functions run build",
+    "build": "npm --prefix frontend run build",
     "frontend:install": "npm --prefix frontend install",
-    "functions:install": "npm --prefix functions install",
-    "install:all": "npm --prefix frontend install && npm --prefix functions install",
-    "functions:build": "npm --prefix functions run build",
-    "emulators": "firebase emulators:start"
+    "install:all": "npm --prefix frontend install",
+    "supabase:start": "supabase start",
+    "supabase:db:push": "supabase db push"
   }
 }

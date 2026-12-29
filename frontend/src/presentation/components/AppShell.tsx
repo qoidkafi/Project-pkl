@@ -38,7 +38,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   onSelectTab,
   children,
 }) => {
-  const { state, currentUser, activeRole, isFirebaseMode, logout, canReviewAny, canManageProgram } =
+  const { state, currentUser, activeRole, isSupabaseMode, syncError, logout, canReviewAny, canManageProgram } =
     usePkl();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -149,7 +149,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         <div className="border-t border-slate-800 p-4 text-xs text-slate-400">
           <div className="flex items-center gap-2 text-slate-300 font-medium">
             <Database className="h-3.5 w-3.5 text-sky-400" />
-            <span>{isFirebaseMode ? 'Firebase Terhubung' : 'Mode Demo Lokal'}</span>
+            <span>{isSupabaseMode ? 'Supabase Terhubung' : 'Mode Demo Lokal'}</span>
           </div>
           <p className="mt-1 leading-relaxed text-slate-400">
             Keputusan akhir laporan & penilaian tetap dipegang manusia.
@@ -223,6 +223,11 @@ export const AppShell: React.FC<AppShellProps> = ({
         </header>
 
         <main className="mx-auto w-full max-w-[1360px] flex-1 p-4 sm:p-6">
+          {syncError && (
+            <p role="alert" className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+              Gagal menyinkronkan data dengan Supabase: {syncError}
+            </p>
+          )}
           {children}
         </main>
       </div>

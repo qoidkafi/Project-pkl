@@ -17,7 +17,7 @@ export class AiDraftService {
     state: AppDatabaseState,
     actor: UserAccount,
     input: GenerateAiDraftInput,
-    firebaseMode: boolean
+    supabaseMode: boolean
   ): AiDraft {
     const enrollment = state.enrollments.find(
       (item) => item.id === input.enrollmentId
@@ -114,7 +114,7 @@ export class AiDraftService {
       purpose: input.purpose,
       inputSummary: `${entries.length} progres, ${attendance.length} absensi, ${projects.length} proyek, ${feedback.length} umpan balik`,
       outputText,
-      provider: firebaseMode ? 'cloud-function-or-local' : 'local-structured',
+      provider: supabaseMode ? 'supabase-state' : 'local-structured',
       modelName: 'fact-grounded-v1',
       status: 'generated',
       sources,

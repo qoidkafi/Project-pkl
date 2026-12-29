@@ -1,55 +1,43 @@
-# SIPKL: Sistem Pemantauan PKL Kominfo Kabupaten Bojonegoro
+# SIPKL Kominfo Bojonegoro
 
-Implementasi frontend, backend (Firebase Cloud Functions), dan skema basis data Firebase Firestore berdasarkan rancangan di [rancangan-pkl-kominfo/README.md](rancangan-pkl-kominfo/README.md) dan [rancangan-pkl-kominfo/DATABASE.md](rancangan-pkl-kominfo/DATABASE.md).
+Aplikasi React dan TypeScript untuk pemantauan PKL. Autentikasi dan penyimpanan produksi memakai Supabase Auth dan PostgreSQL. Firebase Hosting, Firestore, dan Cloud Functions tidak digunakan.
 
-## Struktur Proyek
-- `frontend/`: aplikasi web React + TypeScript + Vite + Tailwind CSS.
-- `functions/`: REST API di Firebase Cloud Functions (Express + Firebase Admin SDK) untuk absensi, koreksi, revisi progres harian, persetujuan laporan, audit log, dan penyusunan draf AI.
-- `firestore.rules`: aturan keamanan Firestore berbasis peran dan penugasan pembimbing.
-- `firestore.indexes.json`: indeks komposit Firestore untuk antrean tinjauan, absensi, milestone, dan laporan.
-- `firebase.json`: konfigurasi Hosting, Functions, Firestore, dan Firebase Emulators.
+## Menyiapkan Supabase
 
-## Struktur Kode Berlapis
+1. Buat proyek Supabase.
+2. Pasang Supabase CLI, lalu tautkan proyek dan terapkan skema:
+   ```bash
+   supabase login
+   supabase link --project-ref ID_PROYEK
+   supabase db push
+   ```
+   Alternatifnya, jalankan `supabase/migrations/20261229000000_initial_schema.sql` melalui SQL Editor.
+3. Untuk data referensi contoh, jalankan `supabase/seed.sql`. Lewati langkah ini jika memakai data instansi sendiri.
+4. Buat akun pertama di **Authentication > Users**. Catat UUID akun itu, lalu daftarkan profil admin melalui SQL Editor:
+   ```sql
+   insert into public.user_profiles
+     (auth_user_id, app_user_id, email, full_name, account_status, roles)
+   values
+     ('UUID_AKUN_SUPABASE', 'usr-admin', 'admin@example.com',
+      'Administrator', 'active', array['admin']);
+   ```
+   Ganti UUID dan email agar sama dengan akun yang dibuat. Profil peran lain perlu didaftarkan oleh administrator. Aplikasi tidak membuka pendaftaran akun publik.
+   Buat akun peserta di Supabase Auth dan profil dengan peran `participant` sebelum mendaftarkan peserta tersebut di aplikasi.
 
-Logika bisnis dipisahkan ke kelas layanan. Komponen React tetap memakai function component, sedangkan penyimpanan, konfigurasi Firebase, dan akses data berada di lapisan infrastruktur.
+## Menjalankan frontend
 
-```text
-frontend/src/
-  application/services/       # aturan akses, draf AI, dan audit
-  domain/models/              # tipe model domain
-  infrastructure/
-    demo/                     # pembuat data demo
-    firebase/                 # klien Firebase
-    repositories/             # penyimpanan lokal
-  presentation/
-    components/               # komponen tampilan
-    context/                  # penghubung state React ke layanan
-    pages/                    # halaman aplikasi
-    utils/                    # pemformatan tampilan
+Salin `frontend/.env.example` menjadi `frontend/.env.local`, lalu isi URL proyek dan anon key dari **Project Settings > API**. Anon key boleh digunakan di frontend karena kebijakan RLS membatasi akses; jangan pernah menaruh service-role key di sana.
 
-functions/src/
-  application/services/       # layanan audit dan draf AI
-  domain/                     # tipe domain backend
-  presentation/
-    controllers/              # pengendali endpoint API
-    middleware/               # autentikasi dan otorisasi
-  index.ts                    # inisialisasi Cloud Function
-```
-
-## Menjalankan Secara Lokal (Langsung Jalan)
-Tanpa konfigurasi Firebase sekalipun, aplikasi otomatis berjalan dalam **Mode Demo Lokal** menggunakan penyimpanan peramban (`localStorage`) dan data contoh Kominfo Kabupaten Bojonegoro (lengkap dengan pemindah peran di pojok kanan atas):
-
-```bash
+```powershell
+cd frontend
+npm install
 npm run dev
 ```
 
-## Menghubungkan ke Firebase
-1. Salin `frontend/.env.example` menjadi `frontend/.env.local` dan isi kredensial proyek Firebase Anda.
-2. Untuk mengaktifkan Cloud Functions AI eksternal (opsional sesuai persetujuan instansi), salin `functions/.env.example` menjadi `functions/.env` dan isi `GEMINI_API_KEY`.
-3. Jalankan emulator lokal atau deploy ke Firebase:
-   ```bash
-   npm run build
-   firebase emulators:start
-   # atau deploy:
-   firebase deploy
-   ```
+Tanpa konfigurasi Supabase, aplikasi berjalan dalam mode demo lokal. Untuk produksi, jalankan `npm run build` lalu terbitkan isi `frontend/dist` ke layanan hosting statis yang mendukung *single-page application*. Konfigurasi hosting belum ditentukan.
+
+## Penyimpanan dan migrasi
+
+Data aplikasi disimpan per dokumen di tabel PostgreSQL `app_documents`; kolom `data` memakai JSONB agar model aplikasi tetap utuh. Kebijakan Row Level Security membatasi dokumen berdasarkan peran dan keikutsertaan peserta.
+
+Data Firestore dan `localStorage` yang sudah ada tidak otomatis dipindahkan. Koneksi aplikasi lama sudah dihapus, tetapi data sumber di Firebase dan peramban tidak dihapus.

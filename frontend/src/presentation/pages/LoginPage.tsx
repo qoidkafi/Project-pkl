@@ -3,7 +3,7 @@ import { ShieldCheck, Eye, EyeOff, LogIn, AlertCircle } from 'lucide-react';
 import { usePkl } from '../context/PklContext';
 
 export const LoginPage: React.FC = () => {
-  const { login, isFirebaseMode } = usePkl();
+  const { login, isSupabaseMode, syncError } = usePkl();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -62,6 +62,11 @@ export const LoginPage: React.FC = () => {
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
               <span>{errorMsg}</span>
+            </div>
+          )}
+          {syncError && !errorMsg && (
+            <div role="alert" className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800">
+              Gagal memuat profil Supabase: {syncError}
             </div>
           )}
 
@@ -125,8 +130,8 @@ export const LoginPage: React.FC = () => {
           </form>
 
           <div className="mt-5 border-t border-[#E2E8F0] pt-4 text-xs text-[#64748B] leading-relaxed">
-            {isFirebaseMode ? (
-              <span>Mode autentikasi: Firebase Authentication aktif.</span>
+            {isSupabaseMode ? (
+              <span>Autentikasi Supabase aktif. Akun dan profilnya harus didaftarkan di Supabase.</span>
             ) : (
               <span>
                 Mode Demo Lokal aktif. Daftar email dan kata sandi tersedia pada berkas{' '}
