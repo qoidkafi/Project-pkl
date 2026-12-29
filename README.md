@@ -26,7 +26,7 @@ Aplikasi React dan TypeScript untuk pemantauan PKL. Autentikasi dan penyimpanan 
 
 ## Menjalankan frontend
 
-Salin `frontend/.env.example` menjadi `frontend/.env.local`, lalu isi URL proyek dan anon key dari **Project Settings > API**. Anon key boleh digunakan di frontend karena kebijakan RLS membatasi akses; jangan pernah menaruh service-role key di sana.
+Salin `frontend/.env.example` menjadi `frontend/.env.local`, lalu isi URL proyek dan publishable key dari **Project Settings > API**. Publishable key boleh digunakan di frontend karena kebijakan RLS membatasi akses; jangan pernah menaruh service-role key di sana.
 
 ```powershell
 cd frontend
