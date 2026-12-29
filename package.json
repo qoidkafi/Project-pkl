@@ -9,5 +9,9 @@
     "install:all": "npm --prefix frontend install",
     "supabase:start": "supabase start",
     "supabase:db:push": "supabase db push"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.121.0"
   }
 }
