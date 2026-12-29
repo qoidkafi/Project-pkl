@@ -289,7 +289,15 @@ export const PengaturanPage: React.FC = () => {
                   {p.workStartTime}–{p.workEndTime} WIB
                 </div>
               </div>
-              <span className="rounded-full bg-[#DBEAFE] px-2.5 py-0.5 text-xs font-semibold text-[#082D69]">
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${
+                  p.status === 'active'
+                    ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+                    : p.status === 'closed'
+                      ? 'bg-rose-50 text-rose-700 ring-rose-200'
+                      : 'bg-slate-100 text-slate-700 ring-slate-200'
+                }`}
+              >
                 {p.status}
               </span>
             </div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Plus,
   CheckCircle2,
@@ -10,6 +10,11 @@ import {
   Save,
   UserRound,
   Users,
+  FolderKanban,
+  Search,
+  Filter,
+  GitBranch,
+  Target,
 } from 'lucide-react';
 import { usePkl } from '../context/PklContext';
 import {
@@ -44,6 +49,9 @@ export const ProyekPage: React.FC = () => {
   const [docLinks, setDocLinks] = useState<Record<string, string>>({});
   const [docNotes, setDocNotes] = useState<Record<string, string>>({});
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [unitFilter, setUnitFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
 
   const visibleIds = new Set(visibleEnrollments.map((e) => e.id));
   const projects = state.projects.filter(
@@ -52,6 +60,33 @@ export const ProyekPage: React.FC = () => {
       isReadOnlyLeader ||
       p.memberEnrollmentIds.some((id) => visibleIds.has(id))
   );
+
+  const filteredProjects = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return projects.filter((proj) => {
+      if (unitFilter !== 'all' && proj.unitId !== unitFilter) return false;
+      if (statusFilter !== 'all' && proj.status !== statusFilter) return false;
+      if (!q) return true;
+      const memberNames = proj.memberEnrollmentIds
+        .map((id) => state.enrollments.find((e) => e.id === id)?.participantName ?? '')
+        .join(' ');
+      return (
+        proj.title.toLowerCase().includes(q) ||
+        (proj.description ?? '').toLowerCase().includes(q) ||
+        proj.unitName.toLowerCase().includes(q) ||
+        memberNames.toLowerCase().includes(q)
+      );
+    });
+  }, [projects, searchQuery, unitFilter, statusFilter, state.enrollments]);
+
+  const hasActiveFilter =
+    searchQuery.trim() !== '' || unitFilter !== 'all' || statusFilter !== 'all';
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setUnitFilter('all');
+    setStatusFilter('all');
+  };
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -220,8 +255,164 @@ export const ProyekPage: React.FC = () => {
         </form>
       )}
 
+      {/* Bar Filter & Pencarian (#3) */}
+      <div className="shadow-card flex flex-col gap-3 rounded-2xl border border-[#BFDBFE]/80 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Cari judul proyek, peserta, atau bidang..."
+            aria-label="Cari proyek"
+            className="h-9 w-full rounded-lg border border-[#BFDBFE] bg-[#F8FAFC] pl-9 pr-3 text-sm text-[#0F172A] placeholder:text-[#94A3B8] transition-colors focus:border-[#1D4ED8] focus:bg-white"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative flex items-center">
+            <Filter className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#64748B]" />
+            <select
+              value={unitFilter}
+              onChange={(e) => setUnitFilter(e.target.value)}
+              aria-label="Filter bidang proyek"
+              className="h-9 rounded-lg border border-[#BFDBFE] bg-white pl-8 pr-7 text-xs font-medium text-[#0F172A] focus:border-[#1D4ED8]"
+            >
+              <option value="all">Semua Bidang</option>
+              {state.units.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="Filter status proyek"
+            className="h-9 rounded-lg border border-[#BFDBFE] bg-white px-3 text-xs font-medium text-[#0F172A] focus:border-[#1D4ED8]"
+          >
+            <option value="all">Semua Status</option>
+            <option value="planned">Direncanakan</option>
+            <option value="in_progress">Berjalan</option>
+            <option value="in_review">Menunggu Tinjauan</option>
+            <option value="completed">Selesai</option>
+            <option value="on_hold">Tertunda</option>
+            <option value="cancelled">Dibatalkan</option>
+          </select>
+
+          {hasActiveFilter && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="h-9 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-xs font-medium text-[#475569] transition-colors hover:bg-[#EFF6FF] hover:text-[#1D4ED8]"
+            >
+              Reset
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Empty State (#1) + Panduan 3 Langkah (#4) */}
+      {projects.length === 0 && !showCreate && (
+        <section className="shadow-card rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white px-6 py-12 text-center sm:px-10">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#DBEAFE] text-[#1D4ED8] ring-4 ring-[#EFF6FF]">
+            <FolderKanban className="h-7 w-7" />
+          </div>
+
+          <h2 className="mt-4 text-lg font-bold text-[#082D69]">
+            Belum ada proyek PKL yang terdaftar
+          </h2>
+          <p className="mx-auto mt-1.5 max-w-lg text-sm leading-relaxed text-[#64748B]">
+            Buat proyek pertama untuk memantau target milestone, progres peserta, serta
+            dokumentasi tautan GitHub atau screenshot hasil kerja.
+          </p>
+
+          {!isReadOnlyLeader && (
+            <div className="mt-5">
+              <button
+                type="button"
+                onClick={() => setShowCreate(true)}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-[#082D69]"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Buat Proyek Baru</span>
+              </button>
+            </div>
+          )}
+
+          {/* Panduan Alur 3 Langkah */}
+          <div className="mx-auto mt-10 grid max-w-3xl grid-cols-1 gap-3 border-t border-[#DBEAFE] pt-7 text-left sm:grid-cols-3 sm:gap-4">
+            <div className="rounded-xl border border-[#DBEAFE] bg-white/90 p-4">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EFF6FF] text-xs font-bold text-[#1D4ED8]">
+                  1
+                </span>
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#082D69]">
+                  <FolderKanban className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                  <span>Buat Proyek</span>
+                </div>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
+                Tentukan judul, bidang penempatan, dan target tanggal selesai proyek peserta.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[#DBEAFE] bg-white/90 p-4">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EFF6FF] text-xs font-bold text-[#1D4ED8]">
+                  2
+                </span>
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#082D69]">
+                  <Target className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                  <span>Atur Milestone</span>
+                </div>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
+                Tetapkan tahapan kerja dan perbarui status progres hingga seluruh target selesai.
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[#DBEAFE] bg-white/90 p-4">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EFF6FF] text-xs font-bold text-[#1D4ED8]">
+                  3
+                </span>
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#082D69]">
+                  <GitBranch className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                  <span>Dokumentasikan Bukti</span>
+                </div>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
+                Lampirkan tautan repositori GitHub, catatan hasil, dan unggah screenshot pekerjaan.
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Empty Filter Result */}
+      {projects.length > 0 && filteredProjects.length === 0 && (
+        <section className="shadow-card rounded-2xl border border-[#E2E8F0] bg-white px-6 py-10 text-center">
+          <p className="text-sm font-semibold text-[#082D69]">
+            Tidak ada proyek yang cocok dengan filter saat ini
+          </p>
+          <p className="mt-1 text-xs text-[#64748B]">
+            Coba ubah kata kunci pencarian atau reset filter bidang dan status.
+          </p>
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="mt-4 inline-flex items-center rounded-lg border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 py-1.5 text-xs font-semibold text-[#1D4ED8] transition-colors hover:bg-[#DBEAFE]"
+          >
+            Reset Filter
+          </button>
+        </section>
+      )}
+
       <div className="space-y-5">
-        {projects.map((proj) => {
+        {filteredProjects.map((proj) => {
           const pm = PROJECT_STATUS_META[proj.status];
           const memberNames = proj.memberEnrollmentIds
             .map((id) => state.enrollments.find((e) => e.id === id)?.participantName)
