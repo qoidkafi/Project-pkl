@@ -221,7 +221,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               <img
                 src="/images/logo-bojonegoro.png"
                 alt="Lambang Kabupaten Bojonegoro"
-                className="h-9 w-9 shrink-0 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.3)] transition-transform group-hover:scale-105"
+                className="h-10 w-auto shrink-0 object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.35)] transition-transform group-hover:scale-105"
               />
               <div className="min-w-0 leading-tight">
                 <div className="truncate text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[#93C5FD]">

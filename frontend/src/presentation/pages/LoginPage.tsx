@@ -40,13 +40,11 @@ export const LoginPage: React.FC = () => {
       <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
         {/* Official Identity Header with Kabupaten Bojonegoro Coat of Arms */}
         <div className="mb-7 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-20 w-20 items-center justify-center rounded-2xl bg-white/95 p-2 shadow-lg ring-4 ring-white/15">
-            <img
-              src="/images/logo-bojonegoro.png"
-              alt="Lambang Kabupaten Bojonegoro"
-              className="h-full w-full object-contain"
-            />
-          </div>
+          <img
+            src="/images/logo-bojonegoro.png"
+            alt="Lambang Kabupaten Bojonegoro"
+            className="mb-3 h-24 w-auto object-contain drop-shadow-[0_6px_16px_rgba(0,0,0,0.4)]"
+          />
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-medium tracking-wide text-blue-100 ring-1 ring-inset ring-white/20">
             <ShieldCheck className="h-3.5 w-3.5 text-blue-300" />
             PEMERINTAH KABUPATEN BOJONEGORO
