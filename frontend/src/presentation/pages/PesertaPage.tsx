@@ -249,7 +249,7 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[#0F172A]">
+          <h1 className="text-[22px] font-bold tracking-tight text-[#0F172A] sm:text-2xl">
             Data Peserta PKL
           </h1>
           <p className="mt-1 text-sm text-[#475569]">

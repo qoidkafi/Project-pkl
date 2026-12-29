@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShieldCheck, Eye, EyeOff, LogIn, AlertCircle } from 'lucide-react';
+import { Eye, EyeOff, LogIn, AlertCircle, ShieldCheck } from 'lucide-react';
 import { usePkl } from '../context/PklContext';
 
 export const LoginPage: React.FC = () => {
@@ -26,46 +26,62 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div
-      className="relative flex min-h-screen flex-col justify-center overflow-hidden bg-[#0F172A] px-4 py-10"
+      className="relative flex min-h-screen flex-col justify-between overflow-hidden bg-[#172554]"
       style={{
         backgroundImage:
-          "linear-gradient(rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.72)), url('/images/login-background.jpg')",
+          "linear-gradient(160deg, rgba(23, 37, 84, 0.86), rgba(15, 23, 42, 0.82)), url('/images/login-background.jpg')",
         backgroundPosition: 'center',
         backgroundSize: 'cover',
       }}
     >
-      <div className="relative z-10 mx-auto w-full max-w-md">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#1D4ED8] text-white shadow-sm">
-            <ShieldCheck className="h-6 w-6" />
+      {/* Top Official Civic Accent Strip */}
+      <div className="h-1 w-full bg-gradient-to-r from-[#1D4ED8] via-[#60A5FA] to-[#1D4ED8]" />
+
+      <div className="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-10">
+        {/* Official Identity Header with Kabupaten Bojonegoro Coat of Arms */}
+        <div className="mb-7 flex flex-col items-center text-center">
+          <div className="mb-3 flex h-20 w-20 items-center justify-center rounded-2xl bg-white/95 p-2 shadow-lg ring-4 ring-white/15">
+            <img
+              src="/images/logo-bojonegoro.png"
+              alt="Lambang Kabupaten Bojonegoro"
+              className="h-full w-full object-contain"
+            />
           </div>
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight text-white">
-              SIPKL Kominfo Bojonegoro
-            </h1>
-            <p className="text-xs text-slate-200">
-              Sistem Pemantauan PKL & Magang • Dinas Komunikasi dan Informatika
-            </p>
-          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-medium tracking-wide text-blue-100 ring-1 ring-inset ring-white/20">
+            <ShieldCheck className="h-3.5 w-3.5 text-blue-300" />
+            PEMERINTAH KABUPATEN BOJONEGORO
+          </span>
+          <h1 className="mt-3 text-2xl font-bold tracking-tight text-white">
+            SIPKL Kominfo
+          </h1>
+          <p className="mt-1 max-w-xs text-[13px] leading-relaxed text-slate-200/90">
+            Sistem Informasi Pemantauan PKL & Magang Dinas Komunikasi dan Informatika
+          </p>
         </div>
 
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 shadow-xs sm:p-7">
-          <h2 className="text-lg font-semibold text-[#0F172A]">Masuk ke Sistem</h2>
-          <p className="mt-1 text-sm text-[#475569]">
+        {/* Elevated White Sign-in Card */}
+        <div className="rounded-2xl border border-[#E2E8F0]/80 bg-white p-6 shadow-2xl sm:p-7">
+          <h2 className="text-[18px] font-bold tracking-tight text-[#0F172A]">
+            Masuk ke Sistem
+          </h2>
+          <p className="mt-1 text-[13px] text-[#64748B]">
             Gunakan email dan kata sandi akun instansi atau peserta yang terdaftar.
           </p>
 
           {errorMsg && (
             <div
               role="alert"
-              className="mt-4 flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800"
+              className="mt-4 flex items-start gap-2.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[13px] text-rose-800"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
               <span>{errorMsg}</span>
             </div>
           )}
           {syncError && !errorMsg && (
-            <div role="alert" className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800">
+            <div
+              role="alert"
+              className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[13px] text-rose-800"
+            >
               Gagal memuat profil Supabase: {syncError}
             </div>
           )}
@@ -74,7 +90,7 @@ export const LoginPage: React.FC = () => {
             <div>
               <label
                 htmlFor="login-email"
-                className="block text-xs font-medium text-[#475569]"
+                className="block text-[12px] font-semibold text-[#334155]"
               >
                 Alamat Email
               </label>
@@ -86,14 +102,14 @@ export const LoginPage: React.FC = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nama@bojonegorokab.go.id"
-                className="mt-1.5 w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#1D4ED8]"
+                className="mt-1.5 h-11 w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 text-[13.5px] text-[#0F172A] placeholder:text-[#94A3B8] transition-colors focus:border-[#1D4ED8] focus:bg-white"
               />
             </div>
 
             <div>
               <label
                 htmlFor="login-password"
-                className="block text-xs font-medium text-[#475569]"
+                className="block text-[12px] font-semibold text-[#334155]"
               >
                 Kata Sandi
               </label>
@@ -106,13 +122,13 @@ export const LoginPage: React.FC = () => {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Masukkan kata sandi"
-                  className="w-full rounded-lg border border-[#E2E8F0] bg-white py-2.5 pl-3.5 pr-10 text-sm text-[#0F172A] placeholder:text-slate-400 focus:border-[#1D4ED8]"
+                  className="h-11 w-full rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] py-2.5 pl-3.5 pr-11 text-[13.5px] text-[#0F172A] placeholder:text-[#94A3B8] transition-colors focus:border-[#1D4ED8] focus:bg-white"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                  className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-600"
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-[#64748B] hover:text-[#0F172A]"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
@@ -122,20 +138,20 @@ export const LoginPage: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#1E40AF] disabled:opacity-60"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#1D4ED8] px-4 text-[13.5px] font-semibold text-white shadow-sm transition-colors hover:bg-[#1E40AF] disabled:opacity-60"
             >
               <LogIn className="h-4 w-4" />
-              <span>{loading ? 'Memeriksa akses...' : 'Masuk'}</span>
+              <span>{loading ? 'Memeriksa akses...' : 'Masuk ke Dashboard'}</span>
             </button>
           </form>
 
-          <div className="mt-5 border-t border-[#E2E8F0] pt-4 text-xs text-[#64748B] leading-relaxed">
+          <div className="mt-5 border-t border-[#E2E8F0] pt-4 text-[11.5px] leading-relaxed text-[#64748B]">
             {isSupabaseMode ? (
               <span>Autentikasi Supabase aktif. Akun dan profilnya harus didaftarkan di Supabase.</span>
             ) : (
               <span>
                 Mode Demo Lokal aktif. Daftar email dan kata sandi tersedia pada berkas{' '}
-                <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[#0F172A]">
+                <code className="rounded bg-[#F1F5F9] px-1.5 py-0.5 font-medium text-[#0F172A]">
                   akun-demo-sipkl.csv
                 </code>
                 .
@@ -144,6 +160,10 @@ export const LoginPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      <footer className="relative z-10 border-t border-white/10 py-4 text-center text-[11.5px] text-slate-300/80">
+        © {new Date().getFullYear()} Dinas Komunikasi dan Informatika Kabupaten Bojonegoro
+      </footer>
     </div>
   );
 };
