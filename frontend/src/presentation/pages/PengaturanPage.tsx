@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Eye, EyeOff, Plus, RotateCcw } from 'lucide-react';
+import { Eye, EyeOff, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { usePkl } from '../context/PklContext';
 import { ROLE_LABELS, formatDateId, formatDateTimeWib } from '../utils/formatters';
 
@@ -11,6 +11,7 @@ export const PengaturanPage: React.FC = () => {
     addPeriod,
     addSchool,
     addSupervisorAccount,
+    manageDirectory,
     resetDemoData,
   } = usePkl();
   const [name, setName] = useState('');
@@ -28,6 +29,15 @@ export const PengaturanPage: React.FC = () => {
   const [supervisorError, setSupervisorError] = useState<string | null>(null);
   const [supervisorSuccess, setSupervisorSuccess] = useState<string | null>(null);
   const [isCreatingSupervisor, setIsCreatingSupervisor] = useState(false);
+  const [directoryError, setDirectoryError] = useState<string | null>(null);
+  const [directorySuccess, setDirectorySuccess] = useState<string | null>(null);
+  const [isManagingDirectory, setIsManagingDirectory] = useState(false);
+  const [editingSchoolId, setEditingSchoolId] = useState<string | null>(null);
+  const [editingSchoolName, setEditingSchoolName] = useState('');
+  const [editingSchoolAddress, setEditingSchoolAddress] = useState('');
+  const [editingSupervisorId, setEditingSupervisorId] = useState<string | null>(null);
+  const [editingSupervisorName, setEditingSupervisorName] = useState('');
+  const [editingSupervisorEmail, setEditingSupervisorEmail] = useState('');
   const isAdmin = currentUser.roles.includes('admin');
   const supervisors = state.users.filter((user) => user.roles.includes('supervisor'));
 
@@ -100,6 +110,116 @@ export const PengaturanPage: React.FC = () => {
     }
   };
 
+  const handleUpdateSchool = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingSchoolId || isManagingDirectory) return;
+    setIsManagingDirectory(true);
+    setDirectoryError(null);
+    setDirectorySuccess(null);
+    try {
+      const result = await manageDirectory({
+        action: 'update-school',
+        schoolId: editingSchoolId,
+        name: editingSchoolName,
+        address: editingSchoolAddress,
+      });
+      if (!result.ok) {
+        setDirectoryError(result.message ?? 'Perubahan sekolah gagal disimpan.');
+        return;
+      }
+      setEditingSchoolId(null);
+      setDirectorySuccess(result.message ?? 'Perubahan sekolah tersimpan.');
+    } catch (error) {
+      setDirectoryError(error instanceof Error ? error.message : 'Perubahan sekolah gagal disimpan.');
+    } finally {
+      setIsManagingDirectory(false);
+    }
+  };
+
+  const handleDeleteSchool = async (schoolId: string, name: string) => {
+    if (!window.confirm(`Hapus sekolah ${name}? Sekolah yang sudah dipakai peserta tidak dapat dihapus.`)) {
+      return;
+    }
+    if (isManagingDirectory) return;
+    setIsManagingDirectory(true);
+    setDirectoryError(null);
+    setDirectorySuccess(null);
+    try {
+      const result = await manageDirectory({ action: 'delete-school', schoolId });
+      if (!result.ok) {
+        setDirectoryError(result.message ?? 'Sekolah gagal dihapus.');
+        return;
+      }
+      if (editingSchoolId === schoolId) setEditingSchoolId(null);
+      setDirectorySuccess(result.message ?? 'Sekolah berhasil dihapus.');
+    } catch (error) {
+      setDirectoryError(error instanceof Error ? error.message : 'Sekolah gagal dihapus.');
+    } finally {
+      setIsManagingDirectory(false);
+    }
+  };
+
+  const handleUpdateSupervisor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingSupervisorId || isManagingDirectory) return;
+    setIsManagingDirectory(true);
+    setDirectoryError(null);
+    setDirectorySuccess(null);
+    try {
+      const result = await manageDirectory({
+        action: 'update-supervisor',
+        supervisorUserId: editingSupervisorId,
+        fullName: editingSupervisorName,
+        email: editingSupervisorEmail,
+      });
+      if (!result.ok) {
+        setDirectoryError(result.message ?? 'Perubahan akun pembimbing gagal disimpan.');
+        return;
+      }
+      setEditingSupervisorId(null);
+      setDirectorySuccess(result.message ?? 'Profil pembimbing diperbarui. Email baru dipakai untuk masuk.');
+    } catch (error) {
+      setDirectoryError(error instanceof Error ? error.message : 'Perubahan akun pembimbing gagal disimpan.');
+    } finally {
+      setIsManagingDirectory(false);
+    }
+  };
+
+  const handleSupervisorStatus = async (
+    supervisorId: string,
+    fullName: string,
+    action: 'disable-supervisor' | 'activate-supervisor'
+  ) => {
+    const disabling = action === 'disable-supervisor';
+    if (
+      disabling &&
+      !window.confirm(`Nonaktifkan akun ${fullName}? Akun tidak dapat masuk lagi; riwayat penugasan tetap disimpan.`)
+    ) {
+      return;
+    }
+    if (isManagingDirectory) return;
+    setIsManagingDirectory(true);
+    setDirectoryError(null);
+    setDirectorySuccess(null);
+    try {
+      const result = await manageDirectory({ action, supervisorUserId: supervisorId });
+      if (!result.ok) {
+        setDirectoryError(result.message ?? 'Status akun pembimbing gagal diubah.');
+        return;
+      }
+      setDirectorySuccess(
+        result.message ??
+          (disabling ? 'Akun pembimbing dinonaktifkan.' : 'Akun pembimbing diaktifkan kembali.')
+      );
+    } catch (error) {
+      setDirectoryError(error instanceof Error ? error.message : 'Status akun pembimbing gagal diubah.');
+    } finally {
+      setIsManagingDirectory(false);
+    }
+  };
+
+  const editingSupervisor = supervisors.find((supervisor) => supervisor.id === editingSupervisorId);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -121,6 +241,9 @@ export const PengaturanPage: React.FC = () => {
           <span>Reset Data Demo</span>
         </button>
       </div>
+
+      {directoryError && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{directoryError}</p>}
+      {directorySuccess && <p role="status" aria-live="polite" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">{directorySuccess}</p>}
 
       {/* Periode PKL */}
       <section className="rounded-xl border border-[#E2E8F0] bg-white p-5 space-y-4">
@@ -178,7 +301,7 @@ export const PengaturanPage: React.FC = () => {
         <div>
           <h2 className="text-base font-semibold text-[#0F172A]">Sekolah & Kampus</h2>
           <p className="mt-1 text-sm text-[#64748B]">
-            Tambahkan institusi asal peserta agar tersedia saat pendaftaran.
+            Tambahkan atau ubah institusi asal peserta. Sekolah yang sudah digunakan peserta tidak dapat dihapus.
           </p>
         </div>
         <form onSubmit={handleAddSchool} className="space-y-3">
@@ -230,9 +353,85 @@ export const PengaturanPage: React.FC = () => {
               Belum ada sekolah. Tambahkan nama sekolah atau kampus melalui formulir di atas.
             </p>
           ) : state.schools.map((school) => (
-            <div key={school.id} className="py-3">
-              <div className="text-sm font-medium text-[#0F172A]">{school.name}</div>
-              {school.address && <div className="mt-0.5 text-xs text-[#64748B]">{school.address}</div>}
+            <div key={school.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              {editingSchoolId === school.id ? (
+                <form onSubmit={handleUpdateSchool} className="grid w-full gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                  <div>
+                    <label htmlFor={`edit-school-name-${school.id}`} className="block text-xs font-medium text-[#475569]">
+                      Nama sekolah atau kampus
+                    </label>
+                    <input
+                      id={`edit-school-name-${school.id}`}
+                      required
+                      maxLength={120}
+                      value={editingSchoolName}
+                      onChange={(e) => setEditingSchoolName(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor={`edit-school-address-${school.id}`} className="block text-xs font-medium text-[#475569]">
+                      Alamat (opsional)
+                    </label>
+                    <input
+                      id={`edit-school-address-${school.id}`}
+                      maxLength={240}
+                      value={editingSchoolAddress}
+                      onChange={(e) => setEditingSchoolAddress(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="submit"
+                      disabled={isManagingDirectory}
+                      className="rounded-lg bg-[#1D4ED8] px-3 py-2 text-sm font-medium text-white hover:bg-[#1E40AF] disabled:opacity-60"
+                    >
+                      {isManagingDirectory ? 'Menyimpan...' : 'Simpan'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingSchoolId(null)}
+                      className="rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm font-medium text-[#475569] hover:bg-slate-50"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <>
+                  <div>
+                    <div className="text-sm font-medium text-[#0F172A]">{school.name}</div>
+                    {school.address && <div className="mt-0.5 text-xs text-[#64748B]">{school.address}</div>}
+                  </div>
+                  {isAdmin && (
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDirectoryError(null);
+                          setEditingSchoolId(school.id);
+                          setEditingSchoolName(school.name);
+                          setEditingSchoolAddress(school.address ?? '');
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:bg-slate-50"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Ubah
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteSchool(school.id, school.name)}
+                        disabled={isManagingDirectory}
+                        className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-60"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Hapus
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           ))}
         </div>
@@ -329,6 +528,58 @@ export const PengaturanPage: React.FC = () => {
             Sambungkan Supabase untuk membuat akun pembimbing yang dapat masuk ke aplikasi.
           </p>
         ) : null}
+        {isAdmin && editingSupervisor && (
+          <form onSubmit={handleUpdateSupervisor} className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4">
+            <p className="mb-3 text-sm font-medium text-[#0F172A]">Ubah data pembimbing</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label htmlFor="edit-supervisor-name" className="block text-xs font-medium text-[#475569]">
+                  Nama lengkap
+                </label>
+                <input
+                  id="edit-supervisor-name"
+                  required
+                  maxLength={120}
+                  value={editingSupervisorName}
+                  onChange={(e) => setEditingSupervisorName(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="edit-supervisor-email" className="block text-xs font-medium text-[#475569]">
+                  Email akun
+                </label>
+                <input
+                  id="edit-supervisor-email"
+                  required
+                  type="email"
+                  maxLength={254}
+                  autoComplete="email"
+                  value={editingSupervisorEmail}
+                  onChange={(e) => setEditingSupervisorEmail(e.target.value)}
+                  className="mt-1 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm"
+                />
+                <p className="mt-1 text-xs text-[#64748B]">Email baru juga menjadi email untuk masuk.</p>
+              </div>
+            </div>
+            <div className="mt-3 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingSupervisorId(null)}
+                className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm font-medium text-[#475569] hover:bg-slate-50"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                disabled={isManagingDirectory}
+                className="rounded-lg bg-[#1D4ED8] px-3 py-2 text-sm font-medium text-white hover:bg-[#1E40AF] disabled:opacity-60"
+              >
+                {isManagingDirectory ? 'Menyimpan...' : 'Simpan perubahan'}
+              </button>
+            </div>
+          </form>
+        )}
         <div className="overflow-x-auto border-t border-[#E2E8F0]">
           <table className="min-w-full divide-y divide-[#E2E8F0] text-left text-sm">
             <thead className="bg-[#F8FAFC] text-xs font-semibold uppercase tracking-wide text-[#64748B]">
@@ -336,22 +587,80 @@ export const PengaturanPage: React.FC = () => {
                 <th className="px-3 py-2.5">Nama</th>
                 <th className="px-3 py-2.5">Email</th>
                 <th className="px-3 py-2.5">Status</th>
+                {isAdmin && <th className="px-3 py-2.5 text-right">Aksi</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E2E8F0]">
               {supervisors.length === 0 ? (
                 <tr>
-                  <td colSpan={3} className="px-3 py-3 text-sm text-[#64748B]">
+                  <td colSpan={isAdmin ? 4 : 3} className="px-3 py-3 text-sm text-[#64748B]">
                     Belum ada pembimbing. Buat akun untuk menambahkan pembimbing.
                   </td>
                 </tr>
-              ) : supervisors.map((supervisor) => (
-                <tr key={supervisor.id}>
-                  <td className="px-3 py-2.5 font-medium text-[#0F172A]">{supervisor.fullName}</td>
-                  <td className="px-3 py-2.5 text-[#475569]">{supervisor.email}</td>
-                  <td className="px-3 py-2.5 text-xs font-medium text-emerald-700">{supervisor.accountStatus}</td>
-                </tr>
-              ))}
+              ) : supervisors.map((supervisor) => {
+                const statusLabel =
+                  supervisor.accountStatus === 'active'
+                    ? 'Aktif'
+                    : supervisor.accountStatus === 'suspended'
+                      ? 'Ditangguhkan'
+                      : 'Nonaktif';
+                const statusClass =
+                  supervisor.accountStatus === 'active'
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : supervisor.accountStatus === 'suspended'
+                      ? 'bg-amber-50 text-amber-800'
+                      : 'bg-slate-100 text-slate-600';
+                return (
+                  <tr key={supervisor.id}>
+                    <td className="px-3 py-2.5 font-medium text-[#0F172A]">{supervisor.fullName}</td>
+                    <td className="px-3 py-2.5 text-[#475569]">{supervisor.email}</td>
+                    <td className="px-3 py-2.5">
+                      <span className={`rounded-full px-2 py-1 text-xs font-medium ${statusClass}`}>
+                        {statusLabel}
+                      </span>
+                    </td>
+                    {isAdmin && (
+                      <td className="px-3 py-2.5">
+                        <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDirectoryError(null);
+                              setEditingSupervisorId(supervisor.id);
+                              setEditingSupervisorName(supervisor.fullName);
+                              setEditingSupervisorEmail(supervisor.email);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:bg-slate-50"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            Ubah
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleSupervisorStatus(
+                                supervisor.id,
+                                supervisor.fullName,
+                                supervisor.accountStatus === 'active'
+                                  ? 'disable-supervisor'
+                                  : 'activate-supervisor'
+                              )
+                            }
+                            disabled={isManagingDirectory}
+                            className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium disabled:opacity-60 ${
+                              supervisor.accountStatus === 'active'
+                                ? 'border-amber-200 text-amber-800 hover:bg-amber-50'
+                                : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+                            }`}
+                          >
+                            {supervisor.accountStatus === 'active' ? 'Nonaktifkan' : 'Aktifkan'}
+                          </button>
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

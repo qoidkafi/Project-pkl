@@ -9,6 +9,7 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react';
+import type { EnrollmentStatus } from '../../domain/models/domain';
 import { usePkl } from '../context/PklContext';
 import {
   ATTENDANCE_STATUS_META,
@@ -19,6 +20,13 @@ import {
   formatTimeWib,
 } from '../utils/formatters';
 import { StatusBadge } from '../components/StatusBadge';
+
+const ENROLLMENT_STATUSES: EnrollmentStatus[] = [
+  'planned',
+  'active',
+  'completed',
+  'cancelled',
+];
 
 interface PesertaPageProps {
   selectedEnrollmentId: string | null;
@@ -36,6 +44,7 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
     canManageProgram,
     isSupabaseMode,
     addParticipantEnrollment,
+    updateEnrollmentStatus,
   } = usePkl();
   const [query, setQuery] = useState('');
   const [unitFilter, setUnitFilter] = useState('all');
@@ -51,8 +60,13 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
   const [schoolId, setSchoolId] = useState(state.schools[0]?.id ?? '');
   const [studyProgram, setStudyProgram] = useState('');
   const [unitId, setUnitId] = useState(state.units[0]?.id ?? '');
-  const supervisors = state.users.filter((u) => u.roles.includes('supervisor'));
+  const supervisors = state.users.filter(
+    (user) => user.roles.includes('supervisor') && user.accountStatus === 'active'
+  );
   const [supervisorUserId, setSupervisorUserId] = useState(supervisors[0]?.id ?? '');
+  const selectedSupervisorUserId = supervisors.some((user) => user.id === supervisorUserId)
+    ? supervisorUserId
+    : supervisors[0]?.id ?? '';
   const activePeriod = state.periods.find((p) => p.status === 'active') ?? state.periods[0];
   const canCreateParticipant = isSupabaseMode
     ? currentUser.roles.includes('admin')
@@ -78,6 +92,10 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
   const handleAdd = async (ev: React.FormEvent) => {
     ev.preventDefault();
     if (isCreating || !fullName.trim() || !email.trim() || !activePeriod) return;
+    if (!selectedSupervisorUserId) {
+      setAddError('Tambahkan atau aktifkan akun pembimbing sebelum mendaftarkan peserta.');
+      return;
+    }
     setIsCreating(true);
     setAddError(null);
     setAddSuccess(null);
@@ -90,7 +108,7 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
         studyProgram: studyProgram.trim() || 'Umum',
         periodId: activePeriod.id,
         unitId,
-        supervisorUserId,
+        supervisorUserId: selectedSupervisorUserId,
         startDate: activePeriod.startDate,
         endDate: activePeriod.endDate,
       });
@@ -390,16 +408,23 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
             <div>
               <label className="block text-xs font-medium text-[#475569]">Pembimbing</label>
               <select
-                value={supervisorUserId}
+                value={selectedSupervisorUserId}
+                required
                 onChange={(e) => setSupervisorUserId(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
               >
+                {supervisors.length === 0 && <option value="">Tidak ada pembimbing aktif</option>}
                 {supervisors.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.fullName}
                   </option>
                 ))}
               </select>
+              {supervisors.length === 0 && (
+                <p role="status" className="mt-1 text-xs text-amber-800">
+                  Aktifkan akun pembimbing sebelum mendaftarkan peserta.
+                </p>
+              )}
             </div>
           </div>
           <div className="flex justify-end gap-2">
@@ -411,7 +436,7 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
                 setShowPassword(false);
                 setAddError(null);
               }}
-              disabled={isCreating}
+              disabled={isCreating || supervisors.length === 0}
               className="rounded-lg border border-[#E2E8F0] px-4 py-2 text-sm font-medium text-[#475569] hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
             >
               Batal
@@ -467,7 +492,7 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
                 <th className="px-5 py-3">Asal & Jurusan</th>
                 <th className="px-5 py-3">Unit & Pembimbing</th>
                 <th className="px-5 py-3">Masa PKL (Kalender)</th>
-                <th className="px-5 py-3">Status</th>
+                <th className="px-5 py-3">Status Masa PKL</th>
                 <th className="px-5 py-3 text-right">Aksi</th>
               </tr>
             </thead>
@@ -499,7 +524,27 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
                       </div>
                     </td>
                     <td className="px-5 py-3.5">
-                      <StatusBadge label={meta.label} badgeClass={meta.badgeClass} />
+                      {canManageProgram ? (
+                        <select
+                          value={enr.status}
+                          aria-label={`Status masa PKL ${enr.participantName}`}
+                          onChange={(event) => {
+                            const nextStatus = ENROLLMENT_STATUSES.find(
+                              (status) => status === event.target.value
+                            );
+                            if (nextStatus) updateEnrollmentStatus(enr.id, nextStatus);
+                          }}
+                          className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] ${meta.badgeClass}`}
+                        >
+                          {ENROLLMENT_STATUSES.map((status) => (
+                            <option key={status} value={status}>
+                              {ENROLLMENT_STATUS_META[status].label}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <StatusBadge label={meta.label} badgeClass={meta.badgeClass} />
+                      )}
                     </td>
                     <td className="px-5 py-3.5 text-right">
                       <button

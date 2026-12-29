@@ -7,6 +7,7 @@ import {
   AttendanceStatus,
   DailyEntry,
   Enrollment,
+  EnrollmentStatus,
   FeedbackItem,
   InternshipPeriod,
   MilestoneStatus,
@@ -44,6 +45,12 @@ const DEMO_PASSWORDS: Record<string, string> = {
   'kepala.dinas@bojonegorokab.go.id': 'Pimpinan#Bjn2026',
   'admin.ti@bojonegorokab.go.id': 'AdminTi#Kominfo2026',
 };
+
+type DirectoryManagementInput =
+  | { action: 'update-school'; schoolId: string; name: string; address?: string }
+  | { action: 'delete-school'; schoolId: string }
+  | { action: 'update-supervisor'; supervisorUserId: string; fullName: string; email: string }
+  | { action: 'disable-supervisor' | 'activate-supervisor'; supervisorUserId: string };
 
 interface PklContextValue {
   state: AppDatabaseState;
@@ -167,6 +174,10 @@ interface PklContextValue {
     email: string;
     password: string;
   }) => Promise<{ ok: boolean; message?: string }>;
+  manageDirectory: (
+    input: DirectoryManagementInput
+  ) => Promise<{ ok: boolean; message?: string }>;
+  updateEnrollmentStatus: (enrollmentId: string, status: EnrollmentStatus) => void;
   addParticipantEnrollment: (input: {
     fullName: string;
     email: string;
@@ -236,11 +247,24 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, []);
 
   useEffect(() => {
-    if (!supabase || !stateRepository || !authUserId) return;
+    const supabaseClient = supabase;
+    if (!supabaseClient || !stateRepository || !authUserId) return;
     let active = true;
     setRemoteStateReady(false);
     void stateRepository.load().then(({ state: loadedState, user }) => {
       if (!active) return;
+      if (user.accountStatus !== 'active') {
+        setState(emptyAppState());
+        setCurrentUserId(null);
+        setRemoteStateReady(false);
+        setSyncError(null);
+        void supabaseClient.auth.signOut().then(({ error }) => {
+          if (active && error) {
+            setSyncError('Akun tidak aktif. Sesi gagal ditutup; hubungi administrator.');
+          }
+        });
+        return;
+      }
       setState(loadedState);
       setCurrentUserId(user.id);
       setRemoteStateReady(true);
@@ -299,6 +323,19 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           return { ok: false, message: error?.message ?? 'Autentikasi Supabase gagal.' };
         }
         const { state: loadedState, user } = await stateRepository.load();
+        if (user.accountStatus !== 'active') {
+          const { error: signOutError } = await supabase.auth.signOut();
+          setState(emptyAppState());
+          setCurrentUserId(null);
+          setAuthUserId(null);
+          setRemoteStateReady(false);
+          return {
+            ok: false,
+            message: signOutError
+              ? 'Akun dinonaktifkan. Sesi gagal ditutup; hubungi administrator.'
+              : 'Akun dinonaktifkan. Hubungi administrator.',
+          };
+        }
         setState(loadedState);
         setCurrentUserId(user.id);
         setAuthUserId(data.user.id);
@@ -923,6 +960,30 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   };
 
+  const updateEnrollmentStatus: PklContextValue['updateEnrollmentStatus'] = (
+    enrollmentId,
+    status
+  ) => {
+    if (!canManageProgram) return;
+    setState((prev) => {
+      const enrollment = prev.enrollments.find((item) => item.id === enrollmentId);
+      if (!enrollment || enrollment.status === status) return prev;
+      return {
+        ...prev,
+        enrollments: prev.enrollments.map((item) =>
+          item.id === enrollmentId ? { ...item, status } : item
+        ),
+        auditLogs: appendAudit(
+          prev,
+          'ENROLLMENT_STATUS_CHANGED',
+          'enrollments',
+          enrollmentId,
+          `${enrollment.status} to ${status}`
+        ),
+      };
+    });
+  };
+
   const addSchool: PklContextValue['addSchool'] = async (input) => {
     if (!canManageProgram) {
       return { ok: false, message: 'Hanya admin atau pengelola program yang dapat menambahkan sekolah.' };
@@ -1028,6 +1089,158 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         message: 'Akun pembimbing dibuat. Muat ulang halaman untuk melihat daftar terbaru.',
       };
     }
+  };
+
+  const manageDirectory: PklContextValue['manageDirectory'] = async (input) => {
+    if (!currentUser.roles.includes('admin')) {
+      return { ok: false, message: 'Hanya admin yang dapat mengubah atau menghapus data.' };
+    }
+
+    if (supabaseConfigured) {
+      if (!supabase || !stateRepository || !authUserId || !remoteStateReady) {
+        return { ok: false, message: 'Sesi Supabase belum siap. Masuk kembali, lalu coba lagi.' };
+      }
+      const { data, error } = await supabase.functions.invoke<{ ok: boolean }>(
+        'manage-directory',
+        { body: input }
+      );
+      if (error) {
+        let message = error.message;
+        if (error.context instanceof Response) {
+          const responseBody = await error.context.clone().json().catch(() => null);
+          if (
+            typeof responseBody === 'object' &&
+            responseBody !== null &&
+            'error' in responseBody &&
+            typeof responseBody.error === 'string'
+          ) {
+            message = responseBody.error;
+          }
+        }
+        return { ok: false, message };
+      }
+      if (!data?.ok) {
+        return { ok: false, message: 'Supabase tidak mengonfirmasi perubahan data.' };
+      }
+
+      try {
+        const { state: loadedState } = await stateRepository.load();
+        setState(loadedState);
+        setSyncError(null);
+        return { ok: true };
+      } catch {
+        setSyncError('Perubahan tersimpan, tetapi data terbaru gagal dimuat ulang.');
+        return {
+          ok: true,
+          message: 'Perubahan tersimpan. Muat ulang halaman untuk melihat data terbaru.',
+        };
+      }
+    }
+
+    if (input.action === 'update-school') {
+      const name = input.name.trim();
+      const address = input.address?.trim();
+      const school = state.schools.find((item) => item.id === input.schoolId);
+      if (!school) return { ok: false, message: 'Sekolah tidak ditemukan.' };
+      if (!name) return { ok: false, message: 'Masukkan nama sekolah.' };
+      if (state.schools.some(
+        (item) =>
+          item.id !== input.schoolId &&
+          item.name.toLocaleLowerCase() === name.toLocaleLowerCase()
+      )) {
+        return { ok: false, message: 'Sekolah dengan nama tersebut sudah terdaftar.' };
+      }
+      setState((prev) => ({
+        ...prev,
+        schools: prev.schools.map((item) =>
+          item.id === input.schoolId
+            ? { ...item, name, ...(address ? { address } : { address: undefined }) }
+            : item
+        ),
+        auditLogs: appendAudit(prev, 'SCHOOL_UPDATED', 'schools', input.schoolId),
+      }));
+      return { ok: true };
+    }
+
+    if (input.action === 'delete-school') {
+      if (!state.schools.some((item) => item.id === input.schoolId)) {
+        return { ok: false, message: 'Sekolah tidak ditemukan.' };
+      }
+      if (state.enrollments.some((item) => item.schoolId === input.schoolId)) {
+        return {
+          ok: false,
+          message: 'Sekolah sudah dipakai pendaftaran dan tidak dapat dihapus.',
+        };
+      }
+      setState((prev) => ({
+        ...prev,
+        schools: prev.schools.filter((item) => item.id !== input.schoolId),
+        auditLogs: appendAudit(prev, 'SCHOOL_DELETED', 'schools', input.schoolId),
+      }));
+      return { ok: true };
+    }
+
+    const supervisor = state.users.find(
+      (item) => item.id === input.supervisorUserId && item.roles.includes('supervisor')
+    );
+    if (!supervisor) return { ok: false, message: 'Akun pembimbing tidak ditemukan.' };
+
+    if (input.action === 'update-supervisor') {
+      const fullName = input.fullName.trim();
+      const email = input.email.trim().toLowerCase();
+      if (!fullName) return { ok: false, message: 'Masukkan nama pembimbing.' };
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return { ok: false, message: 'Masukkan alamat email yang valid.' };
+      }
+      if (state.users.some(
+        (item) =>
+          item.id !== input.supervisorUserId &&
+          item.email.toLowerCase() === email
+      )) {
+        return { ok: false, message: 'Email tersebut sudah dipakai akun lain.' };
+      }
+      const previousEmail = supervisor.email.toLowerCase();
+      const demoPassword = DEMO_PASSWORDS[previousEmail];
+      if (demoPassword && previousEmail !== email) {
+        DEMO_PASSWORDS[email] = demoPassword;
+        delete DEMO_PASSWORDS[previousEmail];
+      }
+      setState((prev) => ({
+        ...prev,
+        users: prev.users.map((item) =>
+          item.id === input.supervisorUserId
+            ? { ...item, fullName, email, updatedAt: new Date().toISOString() }
+            : item
+        ),
+        auditLogs: appendAudit(
+          prev,
+          'SUPERVISOR_UPDATED',
+          'users',
+          input.supervisorUserId
+        ),
+      }));
+      return { ok: true };
+    }
+
+    const accountStatus = input.action === 'disable-supervisor' ? 'disabled' : 'active';
+    if (supervisor.accountStatus === accountStatus) return { ok: true };
+    setState((prev) => ({
+      ...prev,
+      users: prev.users.map((item) =>
+        item.id === input.supervisorUserId
+          ? { ...item, accountStatus, updatedAt: new Date().toISOString() }
+          : item
+      ),
+      auditLogs: appendAudit(
+        prev,
+        input.action === 'disable-supervisor'
+          ? 'SUPERVISOR_DISABLED'
+          : 'SUPERVISOR_ACTIVATED',
+        'users',
+        input.supervisorUserId
+      ),
+    }));
+    return { ok: true };
   };
 
   const addParticipantEnrollment: PklContextValue['addParticipantEnrollment'] = async (input) => {
@@ -1183,8 +1396,10 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         approveReportVersion,
         requestReportRevision,
         addPeriod,
+        updateEnrollmentStatus,
         addSchool,
         addSupervisorAccount,
+        manageDirectory,
         addParticipantEnrollment,
         resetDemoData,
       }}

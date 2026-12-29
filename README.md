@@ -32,11 +32,14 @@ Deploy Edge Function dari direktori proyek:
 supabase link --project-ref ID_PROYEK
 supabase functions deploy create-participant
 supabase functions deploy create-supervisor
+supabase functions deploy manage-directory
 ```
 
 Form pendaftaran peserta membuat akun Supabase Auth, profil `participant`, dan data pendaftaran sekaligus. Hanya akun dengan peran `admin` yang dapat menjalankannya.
 
-Kedua Edge Function memakai kunci rahasia default yang disediakan runtime melalui `SUPABASE_SECRET_KEYS`, dengan fallback ke `SUPABASE_SERVICE_ROLE_KEY` pada proyek yang masih memakai kunci lama. Kunci rahasia tidak perlu dimasukkan ke frontend atau Git. Kata sandi awal hanya dikirim ke Auth; aplikasi tidak menyimpannya di profil.
+Edge Function `manage-directory` mengubah atau menghapus sekolah serta mengubah atau menonaktifkan akun pembimbing. Fungsi ini memeriksa peran admin. Sekolah yang sudah dipakai pendaftaran tidak dapat dihapus; penonaktifan pembimbing mempertahankan riwayat penugasan.
+
+Semua Edge Function memakai kunci rahasia default yang disediakan runtime melalui `SUPABASE_SECRET_KEYS`, dengan fallback ke `SUPABASE_SERVICE_ROLE_KEY` pada proyek yang masih memakai kunci lama. Kunci rahasia tidak perlu dimasukkan ke frontend atau Git. Kata sandi awal hanya dikirim ke Auth; aplikasi tidak menyimpannya di profil.
 
 ## Menjalankan frontend
 

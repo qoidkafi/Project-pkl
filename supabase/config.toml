@@ -12,3 +12,6 @@ verify_jwt = true
 
 [functions.create-supervisor]
 verify_jwt = true
+
+[functions.manage-directory]
+verify_jwt = true
