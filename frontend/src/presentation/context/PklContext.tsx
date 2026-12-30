@@ -197,6 +197,10 @@ interface PklContextValue {
     workStartTime: string;
     workEndTime: string;
   }) => void;
+  updatePeriod: (
+    periodId: string,
+    input: Partial<Pick<InternshipPeriod, 'name' | 'startDate' | 'endDate' | 'status'>>
+  ) => void;
   addSchool: (input: {
     name: string;
     address?: string;
@@ -1118,6 +1122,23 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   };
 
+  const updatePeriod: PklContextValue['updatePeriod'] = (periodId, input) => {
+    if (!canManageProgram) return;
+    setState((prev) => {
+      const period = prev.periods.find((item) => item.id === periodId);
+      if (!period) return prev;
+      const updatedPeriod = { ...period, ...input };
+      if (!updatedPeriod.name.trim() || updatedPeriod.startDate > updatedPeriod.endDate) {
+        return prev;
+      }
+      return {
+        ...prev,
+        periods: prev.periods.map((item) => (item.id === periodId ? updatedPeriod : item)),
+        auditLogs: appendAudit(prev, 'PERIOD_UPDATED', 'internship_periods', periodId),
+      };
+    });
+  };
+
   const updateEnrollmentStatus: PklContextValue['updateEnrollmentStatus'] = (
     enrollmentId,
     status
@@ -1676,6 +1697,7 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         approveReportVersion,
         requestReportRevision,
         addPeriod,
+        updatePeriod,
         updateEnrollmentStatus,
         addSchool,
         addSupervisorAccount,

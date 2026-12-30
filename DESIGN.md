@@ -32,4 +32,4 @@
 ## Layout & Navigation
 - **Desktop**: Fixed left sidebar (248px) + top bar (status periode aktif, peran aktif, profil) + scrollable main workspace (`max-w-[1360px]`).
 - **Mobile**: Collapsible drawer navigation + bottom quick-action bar untuk absensi & progres harian peserta.
-- **Elevation**: Single-layer 1px `#E2E8F0` border + subtle `0 1px 2px rgba(15, 23, 42, 0.04)` shadow on interactive cards; `rounded-xl` (12px) for cards, `rounded-lg` (8px) for buttons/inputs, `rounded-full` for status pills.
+- **Elevation & corners**: Single-layer 1px `#E2E8F0` border + subtle `0 1px 2px rgba(15, 23, 42, 0.04)` shadow on interactive cards; `rounded-2xl` (12px) for cards, `rounded-lg` (6px) for buttons/inputs, and `rounded-full` for status pills and avatars.
