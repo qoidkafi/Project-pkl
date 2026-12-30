@@ -14,6 +14,7 @@ import {
   ParticipantReport,
   Project,
   ProjectStatus,
+  ReportVersion,
   ReportSourceRef,
   RoleCode,
   School,
@@ -173,6 +174,11 @@ interface PklContextValue {
     attachmentDataUrl?: string;
     aiDraftId?: string;
     sources: ReportSourceRef[];
+  }) => void;
+  resubmitReportRevision: (input: {
+    enrollmentId: string;
+    attachmentName: string;
+    attachmentDataUrl: string;
   }) => void;
   approveReportVersion: (
     reportId: string,
@@ -986,6 +992,49 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     });
   };
 
+  const resubmitReportRevision: PklContextValue['resubmitReportRevision'] = (input) => {
+    if (!currentUser.roles.includes('participant')) return;
+    const now = new Date().toISOString();
+    setState((prev) => {
+      const report = prev.reports.find((item) => item.enrollmentId === input.enrollmentId);
+      const revision = report?.versions[0];
+      if (!report || !revision || revision.status !== 'revision_requested') return prev;
+
+      const nextVersion: ReportVersion = {
+        id: `repv-${Date.now()}`,
+        versionNumber: report.versions.length + 1,
+        body: revision.body,
+        status: 'in_review',
+        createdBy: currentUser.id,
+        createdByName: currentUser.fullName,
+        reviewedBy: null,
+        reviewedAt: null,
+        attachmentName: input.attachmentName,
+        attachmentDataUrl: input.attachmentDataUrl,
+        aiDraftId: revision.aiDraftId ?? null,
+        sources: revision.sources,
+        createdAt: now,
+      };
+      return {
+        ...prev,
+        reports: prev.reports.map((item) =>
+          item.id === report.id
+            ? {
+                ...item,
+                updatedAt: now,
+                versions: [
+                  nextVersion,
+                  { ...revision, attachmentDataUrl: undefined },
+                  ...item.versions.slice(1),
+                ],
+              }
+            : item
+        ),
+        auditLogs: appendAudit(prev, 'REPORT_VERSION_CREATED', 'report_versions', nextVersion.id),
+      };
+    });
+  };
+
   const approveReportVersion: PklContextValue['approveReportVersion'] = (
     reportId,
     versionId,
@@ -1623,6 +1672,7 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addFeedback,
         generateAiDraft,
         createReportVersion,
+        resubmitReportRevision,
         approveReportVersion,
         requestReportRevision,
         addPeriod,

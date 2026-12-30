@@ -23,6 +23,7 @@ export const LaporanAiPage: React.FC = () => {
     isReadOnlyLeader,
     generateAiDraft,
     createReportVersion,
+    resubmitReportRevision,
     approveReportVersion,
     requestReportRevision,
   } = usePkl();
@@ -77,6 +78,13 @@ export const LaporanAiPage: React.FC = () => {
   const participantDrafts = state.aiDrafts.filter(
     (d) => d.enrollmentId === selectedEnr?.id
   );
+  const latestParticipantVersion = state.reports.find(
+    (report) => report.enrollmentId === selectedEnr?.id
+  )?.versions[0];
+  const revisionVersion =
+    isParticipant && latestParticipantVersion?.status === 'revision_requested'
+      ? latestParticipantVersion
+      : null;
 
   const handleGenerateAi = async () => {
     if (!selectedEnr) return;
@@ -130,25 +138,41 @@ export const LaporanAiPage: React.FC = () => {
   const handleParticipantSubmitReport = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedEnr) return;
-    if (!uploadedFile && !participantSummary.trim()) {
+    if (revisionVersion && !uploadedFile) {
+      setUploadError('Unggah berkas revisi terbaru terlebih dahulu.');
+      return;
+    }
+    if (!revisionVersion && !uploadedFile && !participantSummary.trim()) {
       setUploadError('Unggah berkas laporan atau isi ringkasan laporan terlebih dahulu.');
       return;
     }
-    createReportVersion({
-      enrollmentId: selectedEnr.id,
-      rangeStart: selectedEnr.startDate,
-      rangeEnd: new Date().toISOString().slice(0, 10),
-      body:
-        participantSummary.trim() ||
-        `Penyerahan berkas laporan: ${uploadedFile?.name ?? 'Laporan PKL'}`,
-      attachmentName: uploadedFile?.name,
-      attachmentDataUrl: uploadedFile?.dataUrl,
-      sources: [],
-    });
+    if (revisionVersion && uploadedFile) {
+      resubmitReportRevision({
+        enrollmentId: selectedEnr.id,
+        attachmentName: uploadedFile.name,
+        attachmentDataUrl: uploadedFile.dataUrl,
+      });
+    } else {
+      createReportVersion({
+        enrollmentId: selectedEnr.id,
+        rangeStart: selectedEnr.startDate,
+        rangeEnd: new Date().toISOString().slice(0, 10),
+        body:
+          participantSummary.trim() ||
+          `Penyerahan berkas laporan: ${uploadedFile?.name ?? 'Laporan PKL'}`,
+        attachmentName: uploadedFile?.name,
+        attachmentDataUrl: uploadedFile?.dataUrl,
+        sources: [],
+      });
+    }
     setParticipantSummary('');
     setUploadedFile(null);
     setUploadError(null);
-    setSubmitSuccess('Laporan berhasil diserahkan dan menunggu ACC pembimbing.');
+    setSubmitSuccess(
+      revisionVersion
+        ? 'Berkas revisi terkirim. Berkas lama dihapus; laporan menunggu persetujuan pembimbing.'
+        : 'Laporan berhasil diserahkan dan menunggu ACC pembimbing.'
+    );
   };
 
   if (!selectedEnr) {
@@ -199,12 +223,21 @@ export const LaporanAiPage: React.FC = () => {
         <section className="shadow-card rounded-2xl border border-[#BFDBFE] bg-gradient-to-br from-[#DBEAFE] via-[#EFF6FF] to-white p-5 space-y-4">
           <div>
             <h2 className="text-base font-semibold text-[#082D69]">
-              Unggah & Serahkan Laporan PKL
+              {revisionVersion ? 'Unggah Revisi Laporan' : 'Unggah & Serahkan Laporan PKL'}
             </h2>
             <p className="mt-0.5 text-xs text-[#64748B]">
-              Unggah berkas laporan (PDF, DOC, DOCX, atau TXT, maks. 2 MB) lalu serahkan agar dapat di-ACC oleh pembimbing.
+              {revisionVersion
+                ? 'Unggah berkas revisi (maks. 2 MB). Ringkasan lama dipakai kembali. Berkas lama dihapus setelah revisi dikirim.'
+                : 'Unggah berkas laporan (PDF, DOC, DOCX, atau TXT, maks. 2 MB) lalu serahkan agar dapat di-ACC oleh pembimbing.'}
             </p>
           </div>
+
+          {revisionVersion?.reviewNote && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+              <span className="font-semibold">Catatan revisi pembimbing:</span>{' '}
+              {revisionVersion.reviewNote}
+            </div>
+          )}
 
           {uploadError && (
             <div className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800">
@@ -221,7 +254,9 @@ export const LaporanAiPage: React.FC = () => {
           <form onSubmit={handleParticipantSubmitReport} className="space-y-4">
             <div>
               <label className="block text-xs font-medium text-[#475569]">
-                Berkas Laporan (PDF / DOC / DOCX)
+                {revisionVersion
+                  ? 'Berkas Revisi (PDF / DOC / DOCX / TXT)'
+                  : 'Berkas Laporan (PDF / DOC / DOCX / TXT)'}
               </label>
               <input
                 type="file"
@@ -234,20 +269,28 @@ export const LaporanAiPage: React.FC = () => {
                   Berkas siap diserahkan: {uploadedFile.name}
                 </div>
               )}
+              {revisionVersion?.attachmentName && (
+                <div className="mt-1.5 text-xs text-[#64748B]">
+                  Lampiran lama: {revisionVersion.attachmentName}. Lampiran ini akan dihapus setelah
+                  berkas revisi dikirim.
+                </div>
+              )}
             </div>
 
-            <div>
-              <label className="block text-xs font-medium text-[#475569]">
-                Ringkasan / Keterangan Laporan
-              </label>
-              <textarea
-                rows={3}
-                value={participantSummary}
-                onChange={(e) => setParticipantSummary(e.target.value)}
-                placeholder="Tuliskan ringkasan singkat isi laporan yang diserahkan..."
-                className="mt-1.5 w-full rounded-lg border border-[#BFDBFE] bg-white/90 p-3 text-sm focus:border-[#1D4ED8] focus:bg-white"
-              />
-            </div>
+            {!revisionVersion && (
+              <div>
+                <label className="block text-xs font-medium text-[#475569]">
+                  Ringkasan / Keterangan Laporan
+                </label>
+                <textarea
+                  rows={3}
+                  value={participantSummary}
+                  onChange={(e) => setParticipantSummary(e.target.value)}
+                  placeholder="Tuliskan ringkasan singkat isi laporan yang diserahkan..."
+                  className="mt-1.5 w-full rounded-lg border border-[#BFDBFE] bg-white/90 p-3 text-sm focus:border-[#1D4ED8] focus:bg-white"
+                />
+              </div>
+            )}
 
             <div className="flex justify-end">
               <button
@@ -255,7 +298,7 @@ export const LaporanAiPage: React.FC = () => {
                 className="inline-flex items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-[#082D69]"
               >
                 <Upload className="h-4 w-4" />
-                <span>Serahkan Laporan</span>
+                <span>{revisionVersion ? 'Kirim Berkas Revisi' : 'Serahkan Laporan'}</span>
               </button>
             </div>
           </form>
@@ -409,6 +452,14 @@ export const LaporanAiPage: React.FC = () => {
                                 </a>
                               </div>
                             )}
+                            {ver.attachmentName &&
+                              !ver.attachmentDataUrl &&
+                              ver.status === 'revision_requested' && (
+                                <div className="text-xs text-[#64748B]">
+                                  Lampiran lama ({ver.attachmentName}) sudah dihapus setelah revisi
+                                  dikirim.
+                                </div>
+                              )}
 
                             {ver.sources.length > 0 && (
                               <div className="text-xs text-[#64748B]">
