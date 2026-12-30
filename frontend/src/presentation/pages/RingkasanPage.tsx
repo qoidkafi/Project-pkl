@@ -888,7 +888,7 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
                     <StatusBadge label={meta.label} badgeClass={meta.badgeClass} />
                     <button
                       type="button"
-                      onClick={() => onNavigate('laporan')}
+                      onClick={() => onNavigate('tinjauan')}
                       className="text-[12.5px] font-semibold text-[#1D4ED8] hover:underline"
                     >
                       Tinjau

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AiDraft,
   AppDatabaseState,
@@ -232,6 +232,8 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [state, setState] = useState<AppDatabaseState>(() =>
     supabaseConfigured ? emptyAppState() : localStateRepository.load(DemoDataFactory.create)
   );
+  const stateRef = useRef(state);
+  stateRef.current = state;
   const [currentUserId, setCurrentUserId] = useState<string | null>(() => {
     if (supabaseConfigured) return null;
     try {
@@ -316,6 +318,54 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setSyncError(error instanceof Error ? error.message : 'Gagal menyimpan data ke Supabase.');
     });
   }, [currentUserId, remoteStateReady, state, stateRepository]);
+
+  useEffect(() => {
+    const supabaseClient = supabase;
+    if (!supabaseConfigured || !supabaseClient || !stateRepository || !remoteStateReady || !currentUserId) {
+      return;
+    }
+    let active = true;
+    let refreshing = false;
+    const refreshRemoteState = async () => {
+      if (refreshing || document.visibilityState !== 'visible') return;
+      refreshing = true;
+      const currentState = stateRef.current;
+      try {
+        await stateRepository.save(currentState);
+        const { state: loadedState, user } = await stateRepository.load();
+        if (!active) return;
+        if (user.accountStatus !== 'active') {
+          setState(emptyAppState());
+          setCurrentUserId(null);
+          setRemoteStateReady(false);
+          const { error } = await supabaseClient.auth.signOut({ scope: 'local' });
+          if (active && error) {
+            setSyncError('Akun tidak aktif. Sesi gagal ditutup; hubungi administrator.');
+          }
+          return;
+        }
+        if (stateRef.current !== currentState) return;
+        setState(loadedState);
+        setCurrentUserId(user.id);
+        setSyncError(null);
+      } catch (error: unknown) {
+        if (active) {
+          setSyncError(
+            error instanceof Error ? error.message : 'Gagal memuat data Supabase terbaru.'
+          );
+        }
+      } finally {
+        refreshing = false;
+      }
+    };
+    window.addEventListener('focus', refreshRemoteState);
+    document.addEventListener('visibilitychange', refreshRemoteState);
+    return () => {
+      active = false;
+      window.removeEventListener('focus', refreshRemoteState);
+      document.removeEventListener('visibilitychange', refreshRemoteState);
+    };
+  }, [currentUserId, remoteStateReady, stateRepository]);
 
   const currentUser = useMemo(() => {
     return state.users.find((u) => u.id === currentUserId) ?? state.users[0] ?? {
