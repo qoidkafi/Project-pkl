@@ -20,6 +20,10 @@ import {
   School,
   UserAccount,
 } from '../../domain/models/domain';
+import type {
+  DashboardAiSummary,
+  GenerateDashboardAiSummaryInput,
+} from '../../domain/models/DashboardAiSummary';
 import { DemoDataFactory } from '../../infrastructure/demo/seedData';
 import { localStateRepository } from '../../infrastructure/repositories/LocalStateRepository';
 import {
@@ -165,6 +169,9 @@ interface PklContextValue {
     rangeEnd: string;
     purpose: string;
   }) => Promise<AiDraft>;
+  generateDashboardAiSummary: (
+    input: GenerateDashboardAiSummaryInput
+  ) => Promise<DashboardAiSummary>;
   createReportVersion: (input: {
     enrollmentId: string;
     rangeStart: string;
@@ -906,13 +913,76 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   };
 
+  const extractEdgeFunctionError = async (
+    error: { context?: unknown },
+    fallbackMessage: string
+  ): Promise<string> => {
+    if (error.context instanceof Response) {
+      const responseBody = await error.context.clone().json().catch(() => null);
+      if (
+        typeof responseBody === 'object' &&
+        responseBody !== null &&
+        'error' in responseBody &&
+        typeof responseBody.error === 'string'
+      ) {
+        return responseBody.error;
+      }
+    }
+    return fallbackMessage;
+  };
+
   const generateAiDraft: PklContextValue['generateAiDraft'] = async (input) => {
-    const draft = new AiDraftService().generate(
-      state,
-      currentUser,
-      input,
-      supabaseConfigured
-    );
+    let draft: AiDraft;
+
+    if (supabaseConfigured && supabase && authUserId && remoteStateReady) {
+      if (!currentUser.roles.some((role) => role === 'admin' || role === 'supervisor')) {
+        throw new Error('Penyusunan draf AI hanya tersedia untuk admin dan pembimbing.');
+      }
+      const { data, error } = await supabase.functions.invoke<{
+        outputText: string;
+        inputSummary: string;
+        provider: string;
+        modelName: string;
+        sources: AiDraft['sources'];
+      }>('generate-report-draft', { body: input });
+
+      if (error) {
+        throw new Error(
+          await extractEdgeFunctionError(
+            error,
+            'Layanan AI internal gagal menyusun draf laporan. Silakan coba lagi.'
+          )
+        );
+      }
+      if (!data || typeof data.outputText !== 'string' || !data.outputText.trim()) {
+        throw new Error('Layanan AI internal tidak menghasilkan draf yang dapat digunakan.');
+      }
+
+      draft = {
+        id: `aid-${Date.now()}`,
+        enrollmentId: input.enrollmentId,
+        rangeStart: input.rangeStart,
+        rangeEnd: input.rangeEnd,
+        purpose: input.purpose,
+        inputSummary: data.inputSummary,
+        outputText: data.outputText,
+        provider: data.provider || 'supabase-ai',
+        modelName: data.modelName || 'gemini',
+        status: 'generated',
+        sources: Array.isArray(data.sources) ? data.sources : [],
+        createdBy: currentUser.id,
+        reviewedBy: null,
+        reviewedAt: null,
+        createdAt: new Date().toISOString(),
+      };
+    } else {
+      draft = new AiDraftService().generate(
+        state,
+        currentUser,
+        input,
+        supabaseConfigured
+      );
+    }
 
     setState((prev) => ({
       ...prev,
@@ -922,6 +992,35 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     return draft;
   };
+
+  const generateDashboardAiSummary: PklContextValue['generateDashboardAiSummary'] =
+    async (input) => {
+      if (!currentUser.roles.some((role) => role === 'admin' || role === 'supervisor')) {
+        throw new Error('Ringkasan AI hanya tersedia untuk admin dan pembimbing.');
+      }
+      if (!supabaseConfigured || !supabase || !authUserId || !remoteStateReady) {
+        throw new Error(
+          'Ringkasan AI belum tersedia dalam mode demo. Masuk melalui Supabase dan minta administrator menyiapkan Edge Function internal.'
+        );
+      }
+
+      const { data, error } = await supabase.functions.invoke<DashboardAiSummary>(
+        'generate-dashboard-summary',
+        { body: input }
+      );
+      if (error) {
+        throw new Error(
+          await extractEdgeFunctionError(
+            error,
+            'Layanan AI internal gagal menyusun draf. Silakan coba lagi.'
+          )
+        );
+      }
+      if (!data || typeof data.summary !== 'string' || !data.summary.trim()) {
+        throw new Error('Layanan AI internal tidak menghasilkan draf yang dapat digunakan.');
+      }
+      return data;
+    };
 
   const createReportVersion: PklContextValue['createReportVersion'] = (input) => {
     const now = new Date().toISOString();
@@ -1692,6 +1791,7 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateMilestoneStatus,
         addFeedback,
         generateAiDraft,
+        generateDashboardAiSummary,
         createReportVersion,
         resubmitReportRevision,
         approveReportVersion,

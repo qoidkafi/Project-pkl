@@ -42,6 +42,7 @@ export const LaporanAiPage: React.FC = () => {
   const [reportBody, setReportBody] = useState('');
   const [activeAiDraft, setActiveAiDraft] = useState<AiDraft | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   // State khusus unggah & serahkan laporan peserta
   const [participantSummary, setParticipantSummary] = useState('');
@@ -89,6 +90,7 @@ export const LaporanAiPage: React.FC = () => {
   const handleGenerateAi = async () => {
     if (!selectedEnr) return;
     setIsGenerating(true);
+    setAiError(null);
     try {
       const draft = await generateAiDraft({
         enrollmentId: selectedEnr.id,
@@ -98,6 +100,12 @@ export const LaporanAiPage: React.FC = () => {
       });
       setActiveAiDraft(draft);
       setReportBody(draft.outputText);
+    } catch (error) {
+      setAiError(
+        error instanceof Error
+          ? error.message
+          : 'Draf AI belum dapat disusun. Silakan coba lagi.'
+      );
     } finally {
       setIsGenerating(false);
     }
@@ -351,6 +359,12 @@ export const LaporanAiPage: React.FC = () => {
               Keluaran AI bertanda <strong>Draf AI</strong> dan tidak menetapkan kelulusan atau nilai akhir. Periksa kesesuaian fakta dengan catatan sumber sebelum menyimpan atau menyetujui laporan.
             </span>
           </div>
+
+          {aiError && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700">
+              {aiError}
+            </div>
+          )}
 
           <form onSubmit={handleSaveReportVersion} className="space-y-3">
             <label className="block text-xs font-medium text-[#475569]">

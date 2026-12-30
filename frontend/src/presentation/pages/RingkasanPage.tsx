@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Clock,
   AlertTriangle,
@@ -9,9 +9,14 @@ import {
   ClipboardList,
   FileClock,
   Sparkles,
+  Info,
   CheckCircle2,
   CalendarDays,
   Filter,
+  Send,
+  RotateCcw,
+  X,
+  MessageSquare,
 } from 'lucide-react';
 import { usePkl } from '../context/PklContext';
 import {
@@ -26,6 +31,10 @@ import {
 } from '../utils/formatters';
 import { StatusBadge } from '../components/StatusBadge';
 import { NavTab } from '../components/AppShell';
+import type {
+  DashboardAiChatMessage,
+  DashboardAiSummary,
+} from '../../domain/models/DashboardAiSummary';
 
 interface RingkasanPageProps {
   onNavigate: (tab: NavTab) => void;
@@ -197,7 +206,18 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
   onNavigate,
   onSelectParticipant,
 }) => {
-  const { state, visibleEnrollments, activeRole, canReviewAny, canManageProgram } = usePkl();
+  const {
+    state,
+    currentUser,
+    visibleEnrollments,
+    activeRole,
+    canReviewAny,
+    canManageProgram,
+    generateDashboardAiSummary,
+  } = usePkl();
+
+  const chatStorageKey = `sipkl_dashboard_chat_${currentUser.id}`;
+  const summaryStorageKey = `sipkl_dashboard_summary_${currentUser.id}`;
 
   const [unitFilter, setUnitFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
@@ -205,10 +225,63 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
   const [tableSearch, setTableSearch] = useState<string>('');
   const [tableStatusFilter, setTableStatusFilter] = useState<string>('all');
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [dashboardSummary, setDashboardSummary] = useState<DashboardAiSummary | null>(() => {
+    try {
+      const raw = sessionStorage.getItem(summaryStorageKey);
+      return raw ? (JSON.parse(raw) as DashboardAiSummary) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [isGeneratingDashboardSummary, setIsGeneratingDashboardSummary] = useState(false);
+  const [dashboardSummaryError, setDashboardSummaryError] = useState<string | null>(null);
+  const [chatInput, setChatInput] = useState('');
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const [chatMessages, setChatMessages] = useState<
+    {
+      id: string;
+      scopeKey: string;
+      role: 'user' | 'assistant';
+      senderLabel: string;
+      content: string;
+      timestamp: string;
+    }[]
+  >(() => {
+    try {
+      const raw = sessionStorage.getItem(chatStorageKey);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(chatStorageKey, JSON.stringify(chatMessages));
+    } catch {
+      // Abaikan jika sessionStorage penuh atau tidak tersedia
+    }
+  }, [chatStorageKey, chatMessages]);
+
+  useEffect(() => {
+    try {
+      if (dashboardSummary) {
+        sessionStorage.setItem(summaryStorageKey, JSON.stringify(dashboardSummary));
+      } else {
+        sessionStorage.removeItem(summaryStorageKey);
+      }
+    } catch {
+      // Abaikan jika sessionStorage penuh atau tidak tersedia
+    }
+  }, [summaryStorageKey, dashboardSummary]);
+  const [showChatSources, setShowChatSources] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
   const pageSize = 5;
 
   const today = toLocalIsoDate(0);
   const activePeriod = state.periods.find((p) => p.status === 'active') ?? state.periods[0];
+  const canGenerateDashboardSummary =
+    activeRole === 'admin' || activeRole === 'supervisor';
 
   const filteredEnrollments = useMemo(() => {
     return visibleEnrollments.filter((e) => {
@@ -217,6 +290,107 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
       return true;
     });
   }, [visibleEnrollments, unitFilter, statusFilter]);
+
+  const summaryEnrollments = useMemo(
+    () =>
+      filteredEnrollments.filter(
+        (enrollment) => !activePeriod || enrollment.periodId === activePeriod.id
+      ),
+    [filteredEnrollments, activePeriod]
+  );
+
+  const scopedParticipantIds = new Set(summaryEnrollments.map((enrollment) => enrollment.id));
+  const currentDashboardSummary =
+    dashboardSummary?.scope.periodId === (activePeriod?.id ?? null) &&
+    dashboardSummary.scope.unitId === (unitFilter === 'all' ? null : unitFilter) &&
+    dashboardSummary.scope.enrollmentStatus === statusFilter &&
+    dashboardSummary.sources.participants.length === summaryEnrollments.length &&
+    dashboardSummary.sources.participants.every((participant) =>
+      scopedParticipantIds.has(participant.id)
+    )
+      ? dashboardSummary
+      : null;
+
+  const currentScopeKey = `${activePeriod?.id ?? 'all'}|${unitFilter}|${statusFilter}`;
+  const scopedChatMessages = useMemo(
+    () => chatMessages.filter((msg) => msg.scopeKey === currentScopeKey),
+    [chatMessages, currentScopeKey]
+  );
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [scopedChatMessages.length, isGeneratingDashboardSummary]);
+
+  const roleChatLabel = activeRole === 'admin' ? 'Admin' : 'Pembimbing';
+
+  const handleSendDashboardChat = async (rawPrompt?: string) => {
+    const promptText = (rawPrompt ?? chatInput).trim();
+    if (!promptText || isGeneratingDashboardSummary || summaryEnrollments.length === 0) {
+      return;
+    }
+
+    const nowTime = new Date().toLocaleTimeString('id-ID', {
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+    const userMsg = {
+      id: `chat-u-${Date.now()}`,
+      scopeKey: currentScopeKey,
+      role: 'user' as const,
+      senderLabel: roleChatLabel,
+      content: promptText,
+      timestamp: nowTime,
+    };
+
+    const history: DashboardAiChatMessage[] = scopedChatMessages
+      .slice(-6)
+      .map((msg) => ({ role: msg.role, content: msg.content }));
+
+    setChatMessages((prev) => [...prev, userMsg]);
+    if (!rawPrompt) setChatInput('');
+    setIsGeneratingDashboardSummary(true);
+    setDashboardSummaryError(null);
+
+    try {
+      const summary = await generateDashboardAiSummary({
+        periodId: activePeriod?.id ?? null,
+        unitId: unitFilter === 'all' ? null : unitFilter,
+        enrollmentStatus: statusFilter,
+        question: promptText,
+        history,
+      });
+      setDashboardSummary(summary);
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          id: `chat-a-${Date.now()}`,
+          scopeKey: currentScopeKey,
+          role: 'assistant',
+          senderLabel: 'Asisten AI PKL',
+          content: summary.summary,
+          timestamp: new Date().toLocaleTimeString('id-ID', {
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
+        },
+      ]);
+    } catch (error) {
+      setDashboardSummaryError(
+        error instanceof Error
+          ? error.message
+          : 'Asisten AI belum dapat merespons. Silakan coba lagi.'
+      );
+    } finally {
+      setIsGeneratingDashboardSummary(false);
+    }
+  };
+
+  const handleResetDashboardChat = () => {
+    setChatMessages((prev) => prev.filter((msg) => msg.scopeKey !== currentScopeKey));
+    setDashboardSummary(null);
+    setDashboardSummaryError(null);
+    setShowChatSources(false);
+  };
 
   const visibleIds = useMemo(
     () => new Set(filteredEnrollments.map((e) => e.id)),
@@ -623,6 +797,271 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
           </div>
         </button>
       </div>
+
+      {canGenerateDashboardSummary && (
+        <>
+          {/* Tombol Mengambang Asisten AI di Samping Kanan Bawah */}
+          <button
+            type="button"
+            onClick={() => setIsChatOpen((prev) => !prev)}
+            aria-expanded={isChatOpen}
+            aria-label={isChatOpen ? 'Tutup Chat Asisten AI' : 'Buka Chat Asisten AI'}
+            className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-[#1D4ED8] px-4 py-3 text-sm font-semibold text-white shadow-lg ring-2 ring-white/90 transition-all hover:bg-[#082D69] hover:shadow-xl"
+          >
+            {isChatOpen ? (
+              <X aria-hidden="true" className="h-4 w-4" />
+            ) : (
+              <Sparkles aria-hidden="true" className="h-4 w-4" />
+            )}
+            <span>{isChatOpen ? 'Tutup AI' : 'Asisten AI'}</span>
+            {!isChatOpen && scopedChatMessages.length > 0 && (
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold tabular-nums text-[#1D4ED8]">
+                {scopedChatMessages.length}
+              </span>
+            )}
+          </button>
+
+          {/* Pop-up Chat Asisten AI di Samping Kanan */}
+          {isChatOpen && (
+            <section
+              aria-label={`Chat Asisten AI Ringkasan (${roleChatLabel})`}
+              aria-busy={isGeneratingDashboardSummary}
+              className="fixed bottom-20 right-5 z-50 flex h-[min(76vh,620px)] w-[calc(100vw-2.5rem)] max-w-[420px] flex-col overflow-hidden rounded-2xl border border-[#BFDBFE] bg-white shadow-2xl"
+            >
+              {/* Header Pop-up */}
+              <div className="flex items-start justify-between gap-2 bg-gradient-to-r from-[#082D69] to-[#1D4ED8] px-4 py-3 text-white">
+                <div className="min-w-0">
+                  <h2 className="flex items-center gap-1.5 text-sm font-semibold">
+                    <MessageSquare aria-hidden="true" className="h-4 w-4 shrink-0 text-blue-200" />
+                    <span className="truncate">Asisten AI Ringkasan ({roleChatLabel})</span>
+                  </h2>
+                  <p className="mt-0.5 truncate text-[11px] text-blue-100">
+                    {activePeriod?.name ?? 'Semua periode'} • {summaryEnrollments.length} peserta
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  {scopedChatMessages.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={isGeneratingDashboardSummary}
+                      onClick={handleResetDashboardChat}
+                      title="Bersihkan Chat"
+                      aria-label="Bersihkan Chat"
+                      className="rounded-lg p-1.5 text-blue-100 transition-colors hover:bg-white/15 hover:text-white disabled:opacity-50"
+                    >
+                      <RotateCcw aria-hidden="true" className="h-4 w-4" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setIsChatOpen(false)}
+                    title="Tutup"
+                    aria-label="Tutup Pop-up Chat"
+                    className="rounded-lg p-1.5 text-blue-100 transition-colors hover:bg-white/15 hover:text-white"
+                  >
+                    <X aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Info Singkat */}
+              <div className="flex items-start gap-2 border-b border-[#DBEAFE] bg-[#EFF6FF] px-3.5 py-2 text-[11px] leading-snug text-[#082D69]">
+                <Info aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1D4ED8]" />
+                <p>
+                  Membaca rekap peserta, sekolah, kehadiran, log harian, dan proyek sesuai hak akses Anda.
+                </p>
+              </div>
+
+              {/* Area Percakapan */}
+              <div className="flex-1 space-y-3 overflow-y-auto bg-[#F8FAFF] p-3.5">
+                {scopedChatMessages.length === 0 ? (
+                  <div className="space-y-3">
+                    <div className="flex items-start gap-2">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#DBEAFE] text-[#1D4ED8]">
+                        <Sparkles className="h-3.5 w-3.5" />
+                      </span>
+                      <div className="max-w-[88%] rounded-2xl rounded-tl-sm border border-[#DBEAFE] bg-white px-3 py-2.5 text-[12.5px] text-[#0F172A]">
+                        <p className="font-semibold text-[#082D69]">Asisten AI PKL</p>
+                        <p className="mt-0.5 leading-relaxed text-[#334155]">
+                          Halo {roleChatLabel}. Tanyakan ringkasan peserta per sekolah/bidang, kehadiran, log harian, atau proyek pada cakupan filter saat ini:
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 pl-9">
+                      {[
+                        'Ringkas kondisi peserta dan proyek saat ini',
+                        'Berapa milestone yang terlambat atau perlu tinjauan?',
+                        'Rekap ketidakhadiran peserta per sekolah',
+                      ].map((quickPrompt) => (
+                        <button
+                          key={quickPrompt}
+                          type="button"
+                          disabled={isGeneratingDashboardSummary || summaryEnrollments.length === 0}
+                          onClick={() => handleSendDashboardChat(quickPrompt)}
+                          className="rounded-full border border-[#93C5FD] bg-white px-2.5 py-1 text-left text-[11px] font-medium text-[#1D4ED8] transition-colors hover:bg-[#DBEAFE] disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {quickPrompt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  scopedChatMessages.map((msg) => (
+                    <div
+                      key={msg.id}
+                      className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                    >
+                      <div
+                        className={`max-w-[86%] rounded-2xl px-3 py-2 text-[12.5px] ${
+                          msg.role === 'user'
+                            ? 'rounded-tr-sm bg-[#1D4ED8] text-white'
+                            : 'rounded-tl-sm border border-[#DBEAFE] bg-white text-[#0F172A]'
+                        }`}
+                      >
+                        <div
+                          className={`mb-0.5 flex items-center gap-1.5 text-[10.5px] font-semibold ${
+                            msg.role === 'user' ? 'text-blue-100' : 'text-[#1D4ED8]'
+                          }`}
+                        >
+                          <span>{msg.senderLabel}</span>
+                          <span className="font-normal opacity-80">• {msg.timestamp}</span>
+                        </div>
+                        <p className="whitespace-pre-wrap leading-relaxed">{msg.content}</p>
+                      </div>
+                    </div>
+                  ))
+                )}
+
+                {isGeneratingDashboardSummary && (
+                  <div className="flex justify-start" role="status" aria-live="polite">
+                    <div className="rounded-2xl rounded-tl-sm border border-[#DBEAFE] bg-white px-3 py-2 text-xs text-[#475569]">
+                      Asisten AI sedang menganalisis data cakupan...
+                    </div>
+                  </div>
+                )}
+                <div ref={chatEndRef} />
+              </div>
+
+              {/* Sumber & Pesan Status */}
+              {(dashboardSummaryError ||
+                (!isGeneratingDashboardSummary && summaryEnrollments.length === 0) ||
+                currentDashboardSummary) && (
+                <div className="space-y-1.5 border-t border-[#DBEAFE] bg-[#F8FAFF] px-3 py-2">
+                  {dashboardSummaryError && (
+                    <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-800">
+                      {dashboardSummaryError}
+                    </p>
+                  )}
+
+                  {!isGeneratingDashboardSummary && summaryEnrollments.length === 0 && (
+                    <p role="status" className="rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-[11px] text-[#64748B]">
+                      Tidak ada peserta pada periode dan filter saat ini.
+                    </p>
+                  )}
+
+                  {currentDashboardSummary && (
+                    <div className="rounded-lg border border-[#DBEAFE] bg-white px-2.5 py-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setShowChatSources((prev) => !prev)}
+                        className="flex w-full items-center justify-between text-left text-[11px] font-semibold text-[#082D69]"
+                      >
+                        <span>
+                          Sumber ({currentDashboardSummary.sources.participants.length} peserta,{' '}
+                          {currentDashboardSummary.sources.projects.length} proyek)
+                        </span>
+                        <span className="text-[#1D4ED8]">
+                          {showChatSources ? 'Tutup' : 'Lihat'}
+                        </span>
+                      </button>
+                      {showChatSources && (
+                        <div className="mt-2 max-h-28 space-y-2 overflow-y-auto border-t border-[#DBEAFE] pt-2 text-[11px]">
+                          <div>
+                            <p className="font-medium text-[#475569]">
+                              Peserta ({currentDashboardSummary.sources.participants.length})
+                            </p>
+                            {currentDashboardSummary.sources.participants.length > 0 ? (
+                              <ul className="mt-0.5 space-y-0.5">
+                                {currentDashboardSummary.sources.participants.map((participant) => (
+                                  <li key={participant.id}>
+                                    <button
+                                      type="button"
+                                      onClick={() => onSelectParticipant(participant.id)}
+                                      className="text-left font-medium text-[#1D4ED8] hover:underline"
+                                    >
+                                      {participant.label} — {participant.unitName}
+                                    </button>
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <p className="text-[#64748B]">Tidak ada peserta pada cakupan ini.</p>
+                            )}
+                          </div>
+                          <div>
+                            <p className="font-medium text-[#475569]">
+                              Proyek ({currentDashboardSummary.sources.projects.length})
+                            </p>
+                            {currentDashboardSummary.sources.projects.length > 0 ? (
+                              <ul className="mt-0.5 space-y-0.5">
+                                {currentDashboardSummary.sources.projects.map((project) => (
+                                  <li key={project.id}>
+                                    <button
+                                      type="button"
+                                      onClick={() => onNavigate('proyek')}
+                                      className="text-left font-medium text-[#1D4ED8] hover:underline"
+                                    >
+                                      {project.title} ({project.unitName})
+                                    </button>
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <p className="text-[#64748B]">Tidak ada proyek terkait yang tercatat.</p>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Input Chat */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleSendDashboardChat();
+                }}
+                className="flex items-center gap-2 border-t border-[#DBEAFE] bg-white p-3"
+              >
+                <input
+                  type="text"
+                  value={chatInput}
+                  onChange={(e) => setChatInput(e.target.value)}
+                  disabled={isGeneratingDashboardSummary || summaryEnrollments.length === 0}
+                  placeholder={`Tanya Asisten AI...`}
+                  aria-label="Pertanyaan untuk Asisten AI"
+                  className="min-w-0 flex-1 rounded-xl border border-[#BFDBFE] bg-white px-3 py-2 text-xs text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#1D4ED8] focus:outline-none disabled:bg-slate-50"
+                />
+                <button
+                  type="submit"
+                  disabled={
+                    isGeneratingDashboardSummary ||
+                    summaryEnrollments.length === 0 ||
+                    !chatInput.trim()
+                  }
+                  aria-label="Kirim pertanyaan"
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#1D4ED8] px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#082D69] disabled:cursor-not-allowed disabled:opacity-55"
+                >
+                  <Send aria-hidden="true" className="h-3.5 w-3.5" />
+                  <span>Kirim</span>
+                </button>
+              </form>
+            </section>
+          )}
+        </>
+      )}
 
       {/* Row 2: Pending Submissions & Follow-up + Recent User Activity Timeline */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
