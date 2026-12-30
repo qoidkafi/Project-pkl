@@ -49,8 +49,30 @@ export const LaporanAiPage: React.FC = () => {
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const [revisionNotes, setRevisionNotes] = useState<Record<string, string>>({});
 
-  const participantReports = state.reports.filter(
-    (r) => r.enrollmentId === selectedEnr?.id
+  const reportGroups = useMemo(
+    () =>
+      visibleEnrollments.map((enrollment) => {
+        const allReports = state.reports.filter(
+          (report) => report.enrollmentId === enrollment.id
+        );
+        const reports = allReports
+          .map((report) => ({
+            ...report,
+            versions: report.versions.filter((version) => {
+              if (isReadOnlyLeader) return version.status === 'approved';
+              if (isParticipant)
+                return (
+                  version.status === 'in_review' ||
+                  version.status === 'approved' ||
+                  version.status === 'revision_requested'
+                );
+              return true;
+            }),
+          }))
+          .filter((report) => report.versions.length > 0);
+        return { enrollment, reports, hasAnyReport: allReports.length > 0 };
+      }),
+    [visibleEnrollments, state.reports, isReadOnlyLeader, isParticipant]
   );
   const participantDrafts = state.aiDrafts.filter(
     (d) => d.enrollmentId === selectedEnr?.id
@@ -152,18 +174,23 @@ export const LaporanAiPage: React.FC = () => {
         </div>
 
         {!isParticipant && (
-          <select
-            value={selectedEnr.id}
-            onChange={(e) => setSelectedEnrollmentId(e.target.value)}
-            aria-label="Pilih peserta"
-            className="shadow-card rounded-lg border border-[#BFDBFE] bg-white/90 px-3 py-2 text-sm font-medium text-[#082D69] focus:border-[#1D4ED8]"
-          >
-            {visibleEnrollments.map((enr) => (
-              <option key={enr.id} value={enr.id}>
-                {enr.participantName} — {enr.unitName}
-              </option>
-            ))}
-          </select>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-[#475569]">
+              Peserta untuk Draf AI
+            </label>
+            <select
+              value={selectedEnr.id}
+              onChange={(e) => setSelectedEnrollmentId(e.target.value)}
+              aria-label="Pilih peserta untuk draf AI"
+              className="shadow-card rounded-lg border border-[#BFDBFE] bg-white/90 px-3 py-2 text-sm font-medium text-[#082D69] focus:border-[#1D4ED8]"
+            >
+              {visibleEnrollments.map((enr) => (
+                <option key={enr.id} value={enr.id}>
+                  {enr.participantName} — {enr.unitName}
+                </option>
+              ))}
+            </select>
+          </div>
         )}
       </div>
 
@@ -314,160 +341,163 @@ export const LaporanAiPage: React.FC = () => {
       )}
 
       {/* Daftar Versi Laporan */}
-      <section className="space-y-4">
-        <h2 className="text-base font-semibold text-[#082D69]">
-          Riwayat & Versi Laporan ({selectedEnr.participantName})
+      <section className="shadow-card overflow-hidden rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white">
+        <h2 className="border-b border-[#DBEAFE] px-5 py-4 text-base font-semibold text-[#082D69]">
+          {isParticipant
+            ? `Riwayat & Versi Laporan (${selectedEnr.participantName})`
+            : `Riwayat & Versi Laporan Semua Peserta (${visibleEnrollments.length})`}
         </h2>
-        {participantReports.map((rep) => (
-          <div
-            key={rep.id}
-            className="shadow-card rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white overflow-hidden"
-          >
-            <div className="border-b border-[#DBEAFE] bg-[#DBEAFE]/30 px-5 py-3 text-xs text-[#475569] flex flex-wrap justify-between gap-2">
-              <span className="tabular-nums">
-                Rentang data: {formatDateId(rep.rangeStart)} s.d. {formatDateId(rep.rangeEnd)}
-              </span>
-              <span className="tabular-nums">
-                Terakhir diperbarui: {formatDateTimeWib(rep.updatedAt)}
-              </span>
-            </div>
-            <div className="divide-y divide-[#DBEAFE]">
-              {rep.versions
-                .filter((v) => {
-                  if (isReadOnlyLeader) return v.status === 'approved';
-                  if (isParticipant)
-                    return (
-                      v.status === 'in_review' ||
-                      v.status === 'approved' ||
-                      v.status === 'revision_requested'
-                    );
-                  return true;
-                })
-                .map((ver) => {
-                  const vm = REPORT_STATUS_META[ver.status];
-                  const accLabel =
-                    ver.status === 'approved'
-                      ? 'Sudah di-ACC'
-                      : ver.status === 'revision_requested'
-                        ? 'Perlu Revisi'
-                        : 'Menunggu ACC';
+        <div className="divide-y divide-[#DBEAFE]">
+          {reportGroups.map(({ enrollment, reports, hasAnyReport }) => (
+            <div key={enrollment.id} className="px-5 py-4">
+              {!isParticipant && (
+                <div className="flex flex-wrap items-baseline justify-between gap-1">
+                  <h3 className="text-sm font-semibold text-[#082D69]">
+                    {enrollment.participantName}
+                  </h3>
+                  <span className="text-xs text-[#64748B]">{enrollment.unitName}</span>
+                </div>
+              )}
+              {reports.map((rep) => (
+                <div key={rep.id} className="mt-3 border-t border-[#DBEAFE]">
+                  <div className="border-b border-[#DBEAFE] bg-[#DBEAFE]/30 px-5 py-3 text-xs text-[#475569] flex flex-wrap justify-between gap-2">
+                    <span className="tabular-nums">
+                      Rentang data: {formatDateId(rep.rangeStart)} s.d. {formatDateId(rep.rangeEnd)}
+                    </span>
+                    <span className="tabular-nums">
+                      Terakhir diperbarui: {formatDateTimeWib(rep.updatedAt)}
+                    </span>
+                  </div>
+                  <div className="divide-y divide-[#DBEAFE]">
+                    {rep.versions.map((ver) => {
+                        const vm = REPORT_STATUS_META[ver.status];
+                        const accLabel =
+                          ver.status === 'approved'
+                            ? 'Sudah di-ACC'
+                            : ver.status === 'revision_requested'
+                              ? 'Perlu Revisi'
+                              : 'Menunggu ACC';
 
-                  return (
-                    <div key={ver.id} className="p-5 space-y-3">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="text-sm font-semibold text-[#082D69]">
-                          Versi {ver.versionNumber} — Diserahkan oleh {ver.createdByName}
-                        </div>
-                        <StatusBadge
-                          label={isParticipant ? accLabel : vm.label}
-                          badgeClass={vm.badgeClass}
-                        />
-                      </div>
+                        return (
+                          <div key={ver.id} className="p-5 space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="text-sm font-semibold text-[#082D69]">
+                                Versi {ver.versionNumber} — Diserahkan oleh {ver.createdByName}
+                              </div>
+                              <StatusBadge
+                                label={isParticipant ? accLabel : vm.label}
+                                badgeClass={vm.badgeClass}
+                              />
+                            </div>
 
-                      <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-[#0F172A] rounded-xl bg-white/80 p-4 border border-[#BFDBFE]/70">
-                        {ver.body}
-                      </pre>
+                            <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed text-[#0F172A] rounded-xl bg-white/80 p-4 border border-[#BFDBFE]/70">
+                              {ver.body}
+                            </pre>
 
-                      {ver.attachmentName && ver.attachmentDataUrl && (
-                        <div className="flex items-center justify-between rounded-xl border border-[#BFDBFE]/70 bg-white/80 px-3.5 py-2.5 text-xs">
-                          <span className="font-medium text-[#082D69] truncate">
-                            Lampiran Berkas: {ver.attachmentName}
-                          </span>
-                          <a
-                            href={ver.attachmentDataUrl}
-                            download={ver.attachmentName}
-                            className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#1D4ED8] hover:underline"
-                          >
-                            <Download className="h-3.5 w-3.5" />
-                            <span>Unduh Berkas</span>
-                          </a>
-                        </div>
-                      )}
+                            {ver.attachmentName && ver.attachmentDataUrl && (
+                              <div className="flex items-center justify-between rounded-xl border border-[#BFDBFE]/70 bg-white/80 px-3.5 py-2.5 text-xs">
+                                <span className="font-medium text-[#082D69] truncate">
+                                  Lampiran Berkas: {ver.attachmentName}
+                                </span>
+                                <a
+                                  href={ver.attachmentDataUrl}
+                                  download={ver.attachmentName}
+                                  className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#1D4ED8] hover:underline"
+                                >
+                                  <Download className="h-3.5 w-3.5" />
+                                  <span>Unduh Berkas</span>
+                                </a>
+                              </div>
+                            )}
 
-                      {ver.sources.length > 0 && (
-                        <div className="text-xs text-[#64748B]">
-                          <span className="font-semibold text-[#475569]">Sumber rujukan: </span>
-                          {ver.sources.map((s) => s.label).join(' • ')}
-                        </div>
-                      )}
+                            {ver.sources.length > 0 && (
+                              <div className="text-xs text-[#64748B]">
+                                <span className="font-semibold text-[#475569]">Sumber rujukan: </span>
+                                {ver.sources.map((s) => s.label).join(' • ')}
+                              </div>
+                            )}
 
-                      <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="flex items-center gap-1.5 text-xs">
-                          {ver.status === 'approved' ? (
-                            <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700">
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              <span>
-                                Sudah di-ACC oleh {ver.reviewedByName ?? 'Pembimbing'} pada{' '}
-                                {formatDateTimeWib(ver.reviewedAt)}
-                              </span>
-                            </span>
-                          ) : ver.status === 'revision_requested' ? (
-                            <span className="text-amber-800">
-                              Perlu revisi ({ver.reviewedByName ?? 'Pembimbing'}):{' '}
-                              {ver.reviewNote || 'Silakan perbaiki dan serahkan ulang.'}
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1.5 text-[#64748B]">
-                              <Clock className="h-3.5 w-3.5" />
-                              <span>Belum di-ACC (menunggu tinjauan pembimbing)</span>
-                            </span>
-                          )}
-                        </div>
+                            <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center sm:justify-between">
+                              <div className="flex items-center gap-1.5 text-xs">
+                                {ver.status === 'approved' ? (
+                                  <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700">
+                                    <CheckCircle2 className="h-3.5 w-3.5" />
+                                    <span>
+                                      Sudah di-ACC oleh {ver.reviewedByName ?? 'Pembimbing'} pada{' '}
+                                      {formatDateTimeWib(ver.reviewedAt)}
+                                    </span>
+                                  </span>
+                                ) : ver.status === 'revision_requested' ? (
+                                  <span className="text-amber-800">
+                                    Perlu revisi ({ver.reviewedByName ?? 'Pembimbing'}):{' '}
+                                    {ver.reviewNote || 'Silakan perbaiki dan serahkan ulang.'}
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1.5 text-[#64748B]">
+                                    <Clock className="h-3.5 w-3.5" />
+                                    <span>Belum di-ACC (menunggu tinjauan pembimbing)</span>
+                                  </span>
+                                )}
+                              </div>
 
-                        {canReviewAny && ver.status !== 'approved' && (
-                          <div className="flex flex-wrap items-center gap-2">
-                            <input
-                              value={revisionNotes[ver.id] ?? ''}
-                              onChange={(e) =>
-                                setRevisionNotes({ ...revisionNotes, [ver.id]: e.target.value })
-                              }
-                              placeholder="Catatan revisi / ACC..."
-                              className="rounded-lg border border-[#BFDBFE] bg-white/85 px-2.5 py-1 text-xs focus:border-[#1D4ED8]"
-                            />
-                            <button
-                              type="button"
-                              onClick={() =>
-                                requestReportRevision(
-                                  rep.id,
-                                  ver.id,
-                                  revisionNotes[ver.id] || 'Mohon lengkapi isi laporan.'
-                                )
-                              }
-                              className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100"
-                            >
-                              <RotateCcw className="h-3.5 w-3.5" />
-                              <span>Minta Revisi</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                approveReportVersion(
-                                  rep.id,
-                                  ver.id,
-                                  revisionNotes[ver.id] ||
-                                    'Disetujui setelah verifikasi berkas dan catatan.'
-                                )
-                              }
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
-                            >
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              <span>ACC / Setujui Laporan</span>
-                            </button>
+                              {canReviewAny && ver.status !== 'approved' && (
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <input
+                                    value={revisionNotes[ver.id] ?? ''}
+                                    onChange={(e) =>
+                                      setRevisionNotes({ ...revisionNotes, [ver.id]: e.target.value })
+                                    }
+                                    placeholder="Catatan revisi / ACC..."
+                                    className="rounded-lg border border-[#BFDBFE] bg-white/85 px-2.5 py-1 text-xs focus:border-[#1D4ED8]"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      requestReportRevision(
+                                        rep.id,
+                                        ver.id,
+                                        revisionNotes[ver.id] || 'Mohon lengkapi isi laporan.'
+                                      )
+                                    }
+                                    className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                                  >
+                                    <RotateCcw className="h-3.5 w-3.5" />
+                                    <span>Minta Revisi</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      approveReportVersion(
+                                        rep.id,
+                                        ver.id,
+                                        revisionNotes[ver.id] ||
+                                          'Disetujui setelah verifikasi berkas dan catatan.'
+                                      )
+                                    }
+                                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                                  >
+                                    <CheckCircle2 className="h-3.5 w-3.5" />
+                                    <span>ACC / Setujui Laporan</span>
+                                  </button>
+                                </div>
+                              )}
+                            </div>
                           </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
+                        );
+                      })}
+                  </div>
+                </div>
+              ))}
+              {reports.length === 0 && (
+                <div className="pt-2 text-sm text-[#64748B]">
+                {isReadOnlyLeader && hasAnyReport
+                  ? 'Belum ada laporan yang disetujui untuk peserta ini.'
+                  : 'Belum ada laporan tersimpan untuk peserta ini.'}
+                </div>
+              )}
             </div>
-          </div>
-        ))}
-
-        {participantReports.length === 0 && (
-          <div className="shadow-card rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white p-8 text-center text-sm text-[#64748B]">
-            Belum ada laporan tersimpan untuk peserta ini.
-          </div>
-        )}
+          ))}
+        </div>
       </section>
 
       {/* Riwayat Draf AI (khusus Pembimbing / Pengelola) */}

@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Check, RotateCcw, X } from 'lucide-react';
+import { Check, Download, RotateCcw, X } from 'lucide-react';
 import { usePkl } from '../context/PklContext';
-import { formatDateId } from '../utils/formatters';
+import { formatDateId, formatDateTimeWib, REPORT_STATUS_META } from '../utils/formatters';
+import { StatusBadge } from '../components/StatusBadge';
 
 export const TinjauanPage: React.FC = () => {
   const {
@@ -9,6 +10,8 @@ export const TinjauanPage: React.FC = () => {
     visibleEnrollments,
     reviewDailyEntry,
     reviewAttendanceCorrection,
+    approveReportVersion,
+    requestReportRevision,
   } = usePkl();
 
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -20,6 +23,11 @@ export const TinjauanPage: React.FC = () => {
   const pendingCorrections = state.attendanceCorrections.filter(
     (c) => c.reviewStatus === 'pending' && visibleIds.has(c.enrollmentId)
   );
+  const pendingReports = state.reports.flatMap((report) => {
+    if (!visibleIds.has(report.enrollmentId)) return [];
+    const latest = report.versions[0];
+    return latest?.status === 'in_review' ? [{ report, version: latest }] : [];
+  });
 
   return (
     <div className="space-y-6">
@@ -28,9 +36,102 @@ export const TinjauanPage: React.FC = () => {
           Kotak Tinjauan Pembimbing
         </h1>
         <p className="mt-1 text-sm text-[#475569]">
-          Tinjau catatan progres harian yang dikirim peserta dan pengajuan koreksi absensi.
+          Tinjau laporan, catatan progres harian, dan pengajuan koreksi absensi peserta.
         </p>
       </div>
+
+      {/* Antrean Laporan */}
+      <section className="shadow-card overflow-hidden rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white">
+        <div className="border-b border-[#DBEAFE] px-5 py-4">
+          <h2 className="text-base font-semibold text-[#082D69]">
+            Laporan Menunggu Persetujuan ({pendingReports.length})
+          </h2>
+        </div>
+        <div className="divide-y divide-[#DBEAFE]">
+          {pendingReports.map(({ report, version }) => {
+            const enrollment = state.enrollments.find(
+              (item) => item.id === report.enrollmentId
+            );
+            return (
+              <div key={version.id} className="p-5 space-y-3 transition-colors hover:bg-[#DBEAFE]/25">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-sm font-semibold text-[#082D69]">
+                    {enrollment?.participantName ?? 'Peserta'} — Versi {version.versionNumber}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-[#64748B]">{enrollment?.unitName}</span>
+                    <StatusBadge
+                      label={REPORT_STATUS_META.in_review.label}
+                      badgeClass={REPORT_STATUS_META.in_review.badgeClass}
+                    />
+                  </div>
+                </div>
+                <div className="text-xs text-[#64748B]">
+                  Dikirim {formatDateTimeWib(version.createdAt)}
+                </div>
+                <pre className="max-h-72 overflow-y-auto whitespace-pre-wrap rounded-xl border border-[#BFDBFE]/70 bg-white/80 p-4 font-sans text-sm leading-relaxed text-[#0F172A]">
+                  {version.body}
+                </pre>
+                {version.attachmentName && version.attachmentDataUrl && (
+                  <a
+                    href={version.attachmentDataUrl}
+                    download={version.attachmentName}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] hover:underline"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Unduh {version.attachmentName}</span>
+                  </a>
+                )}
+                <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:items-center">
+                  <input
+                    value={notes[version.id] ?? ''}
+                    onChange={(e) =>
+                      setNotes({ ...notes, [version.id]: e.target.value })
+                    }
+                    placeholder="Catatan persetujuan atau revisi..."
+                    className="flex-1 rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-1.5 text-sm focus:border-[#1D4ED8] focus:bg-white"
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        requestReportRevision(
+                          report.id,
+                          version.id,
+                          notes[version.id] || 'Mohon lengkapi isi laporan.'
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>Minta Revisi</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        approveReportVersion(
+                          report.id,
+                          version.id,
+                          notes[version.id] || 'Disetujui setelah verifikasi laporan.'
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      <span>Setujui Laporan</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+          {pendingReports.length === 0 && (
+            <div className="px-5 py-8 text-center text-sm text-[#64748B]">
+              Tidak ada laporan yang menunggu persetujuan.
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* Antrean Progres Harian */}
       <section className="shadow-card overflow-hidden rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white">

@@ -131,8 +131,9 @@ export const AppShell: React.FC<AppShellProps> = ({
     [state.reports, visibleIds]
   );
 
-  const pendingReviewsCount = pendingEntries.length + pendingCorrections.length;
-  const totalNotifCount = pendingReviewsCount + attentionMilestones.length + inReviewReports.length;
+  const pendingReviewsCount =
+    pendingEntries.length + pendingCorrections.length + inReviewReports.length;
+  const totalNotifCount = pendingReviewsCount + attentionMilestones.length;
   const isParticipant = activeRole === 'participant';
 
   const navItems: Array<{
