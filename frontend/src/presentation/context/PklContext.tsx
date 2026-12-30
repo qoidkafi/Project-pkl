@@ -343,7 +343,7 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setSyncError(null);
         return { ok: true };
       } catch (error) {
-        await supabase.auth.signOut();
+        await supabase.auth.signOut({ scope: 'local' });
         return {
           ok: false,
           message: error instanceof Error ? error.message : 'Gagal memuat data Supabase.',
@@ -369,7 +369,7 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const logout = async () => {
     if (supabase) {
-      const { error } = await supabase.auth.signOut();
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
       if (error) {
         setSyncError(error.message);
         return;

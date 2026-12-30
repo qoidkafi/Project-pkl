@@ -139,22 +139,25 @@ export class SupabaseStateRepository {
         const previous = this.baseline.get(baselineKey);
         if (previous === serialized) continue;
 
-        const result = previous !== undefined
-          ? await this.client
-              .from('app_documents')
-              .update({ data: record })
-              .eq('collection_path', table)
-              .eq('id', record.id)
-              .select('id')
-              .maybeSingle()
-          : await this.client.from('app_documents').insert({
-              collection_path: table,
-              id: record.id,
-              data: record,
-            }).select('id').maybeSingle();
-        if (result.error) throw result.error;
-        if (!result.data) {
-          throw new Error(`Supabase tidak menyimpan dokumen ${table}/${record.id}.`);
+        if (previous !== undefined) {
+          const result = await this.client
+            .from('app_documents')
+            .update({ data: record })
+            .eq('collection_path', table)
+            .eq('id', record.id)
+            .select('id')
+            .maybeSingle();
+          if (result.error) throw result.error;
+          if (!result.data) {
+            throw new Error(`Supabase tidak menyimpan dokumen ${table}/${record.id}.`);
+          }
+        } else {
+          const result = await this.client.from('app_documents').insert({
+            collection_path: table,
+            id: record.id,
+            data: record,
+          });
+          if (result.error) throw result.error;
         }
         this.baseline.set(baselineKey, serialized);
       }
