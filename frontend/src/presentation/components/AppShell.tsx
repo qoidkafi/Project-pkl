@@ -124,7 +124,7 @@ export const AppShell: React.FC<AppShellProps> = ({
       state.reports
         .filter((r) => visibleIds.has(r.enrollmentId))
         .flatMap((r) => {
-          const latest = r.versions[r.versions.length - 1];
+          const latest = r.versions[0];
           if (!latest || latest.status !== 'in_review') return [];
           return [{ reportId: r.id, enrollmentId: r.enrollmentId, createdAt: latest.createdAt, versionNumber: latest.versionNumber }];
         }),

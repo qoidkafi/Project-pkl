@@ -308,7 +308,7 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
       state.reports
         .filter((r) => visibleIds.has(r.enrollmentId))
         .flatMap((r) => {
-          const latest = r.versions[r.versions.length - 1];
+          const latest = r.versions[0];
           if (!latest || latest.status !== 'in_review') return [];
           return [
             {
