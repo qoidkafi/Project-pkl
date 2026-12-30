@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Eye, EyeOff, LogIn, AlertCircle, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, LogIn, AlertCircle } from 'lucide-react';
 import { usePkl } from '../context/PklContext';
 
 export const LoginPage: React.FC = () => {
@@ -45,10 +45,9 @@ export const LoginPage: React.FC = () => {
             alt="Lambang Kabupaten Bojonegoro"
             className="mb-3 h-24 w-auto object-contain drop-shadow-[0_6px_16px_rgba(0,0,0,0.4)]"
           />
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-medium tracking-wide text-blue-100 ring-1 ring-inset ring-white/20">
-            <ShieldCheck className="h-3.5 w-3.5 text-blue-300" />
+          <p className="text-[15px] font-semibold tracking-wide text-white">
             PEMERINTAH KABUPATEN BOJONEGORO
-          </span>
+          </p>
           <h1 className="mt-3 text-2xl font-bold tracking-tight text-white">
             SIPKL Kominfo
           </h1>
@@ -143,9 +142,9 @@ export const LoginPage: React.FC = () => {
             </button>
           </form>
 
-          <div className="mt-5 border-t border-[#DBEAFE] pt-4 text-[11.5px] leading-relaxed text-[#64748B]">
+          {/* <div className="mt-5 border-t border-[#DBEAFE] pt-4 text-[11.5px] leading-relaxed text-[#64748B]">
             {isSupabaseMode ? (
-              <span>Autentikasi Supabase aktif. Akun dan profilnya harus didaftarkan di Supabase.</span>
+              <span></span>
             ) : (
               <span>
                 Mode Demo Lokal aktif. Daftar email dan kata sandi tersedia pada berkas{' '}
@@ -155,7 +154,7 @@ export const LoginPage: React.FC = () => {
                 .
               </span>
             )}
-          </div>
+          </div> */}
         </div>
       </div>
 

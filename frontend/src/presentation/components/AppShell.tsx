@@ -232,7 +232,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                   <span className="text-[15.5px] font-bold tracking-tight text-white">
                     SIPKL
                   </span>
-                  <span className="hidden rounded bg-white/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#DBEAFE] ring-1 ring-inset ring-white/20 sm:inline-block">
+                  <span className="hidden text-[15.5px] font-bold tracking-tight text-white sm:inline-block">
                     Kominfo
                   </span>
                 </div>
@@ -242,7 +242,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
           {/* Center: Full Horizontal Navigation (xl+) */}
           <nav
-            className="hidden items-center gap-1.5 xl:flex"
+            className="hidden h-16 items-stretch gap-0 xl:flex"
             aria-label="Navigasi Utama"
           >
             {visibleNavItems.map((item) => {
@@ -253,9 +253,9 @@ export const AppShell: React.FC<AppShellProps> = ({
                   type="button"
                   onClick={() => handleNavClick(item.id)}
                   title={item.fullLabel}
-                  className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-[13.5px] transition-colors ${
+                  className={`relative flex h-full items-center gap-1.5 whitespace-nowrap px-4 text-[13.5px] transition-colors ${
                     isActive
-                      ? 'bg-[#395788] font-semibold text-white ring-1 ring-inset ring-white/25'
+                      ? 'bg-[#395788] font-semibold text-white'
                       : 'font-medium text-white/90 hover:bg-white/10 hover:text-white'
                   }`}
                 >
@@ -278,7 +278,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
           {/* Center: Compact Tablet/Laptop Navigation (md..xl) */}
           <nav
-            className="hidden items-center gap-1.5 md:flex xl:hidden"
+            className="hidden h-16 items-stretch gap-0 md:flex xl:hidden"
             aria-label="Navigasi Utama Ringkas"
           >
             {tabletPrimaryItems.map((item) => {
@@ -288,9 +288,9 @@ export const AppShell: React.FC<AppShellProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => handleNavClick(item.id)}
-                  className={`relative flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-[13.5px] transition-colors ${
+                  className={`relative flex h-full items-center gap-1.5 whitespace-nowrap px-4 text-[13.5px] transition-colors ${
                     isActive
-                      ? 'bg-[#395788] font-semibold text-white ring-1 ring-inset ring-white/25'
+                      ? 'bg-[#395788] font-semibold text-white'
                       : 'font-medium text-white/90 hover:bg-white/10 hover:text-white'
                   }`}
                 >
@@ -305,9 +305,9 @@ export const AppShell: React.FC<AppShellProps> = ({
                   type="button"
                   onClick={() => setMoreOpen((v) => !v)}
                   aria-expanded={moreOpen}
-                  className={`relative flex items-center gap-1 whitespace-nowrap rounded-xl px-3.5 py-2 text-[13.5px] transition-colors ${
+                  className={`relative flex h-full items-center gap-1 whitespace-nowrap px-4 text-[13.5px] transition-colors ${
                     isOverflowActive
-                      ? 'bg-[#395788] font-semibold text-white ring-1 ring-inset ring-white/25'
+                      ? 'bg-[#395788] font-semibold text-white'
                       : 'font-medium text-white/90 hover:bg-white/10 hover:text-white'
                   }`}
                 >

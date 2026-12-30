@@ -66,27 +66,6 @@ const AVATAR_TONES = [
   'bg-slate-100 text-[#172554]',
 ];
 
-const PesertaPklIllustration: React.FC = () => (
-  <svg viewBox="0 0 88 72" fill="none" className="h-16 w-[76px] shrink-0" aria-hidden="true">
-    <ellipse cx="44" cy="61" rx="30" ry="6" fill="#BFDBFE" fillOpacity="0.6" />
-    <circle cx="44" cy="34" r="24" fill="#DBEAFE" />
-    <circle cx="23" cy="18" r="3" fill="#93C5FD" />
-    <circle cx="66" cy="16" r="2.2" fill="#60A5FA" />
-    {/* Left student */}
-    <circle cx="26" cy="31" r="6.5" fill="#60A5FA" />
-    <path d="M16 53c0-6 4.5-10.5 10-10.5S36 47 36 53v2H16v-2Z" fill="#3B82F6" />
-    {/* Right student */}
-    <circle cx="62" cy="31" r="6.5" fill="#60A5FA" />
-    <path d="M52 53c0-6 4.5-10.5 10-10.5S72 47 72 53v2H52v-2Z" fill="#3B82F6" />
-    {/* Center main student */}
-    <circle cx="44" cy="27" r="8.5" fill="#1D4ED8" />
-    <path d="M39.5 23.5c1.8-2 7-2.2 8.8 0" stroke="#93C5FD" strokeWidth="1.6" strokeLinecap="round" />
-    <path d="M30.5 55c0-8 6-14 13.5-14s13.5 6 13.5 14v2.5h-27V55Z" fill="#082D69" />
-    <path d="M40.5 41l3.5 6.5L47.5 41" fill="#FFFFFF" />
-    <rect x="47" y="47" width="6.5" height="4.5" rx="1" fill="#93C5FD" />
-  </svg>
-);
-
 const PesertaAktifIllustration: React.FC = () => (
   <svg viewBox="0 0 88 72" fill="none" className="h-16 w-[76px] shrink-0" aria-hidden="true">
     <ellipse cx="44" cy="61" rx="29" ry="6" fill="#BFDBFE" fillOpacity="0.6" />
@@ -104,26 +83,6 @@ const PesertaAktifIllustration: React.FC = () => (
     <circle cx="62" cy="46" r="11" fill="#10B981" stroke="#FFFFFF" strokeWidth="2.5" />
     <path d="M57.5 46.2l3 3 6-6.2" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
     <circle cx="66" cy="17" r="2.5" fill="#3B82F6" />
-  </svg>
-);
-
-const TotalPembimbingIllustration: React.FC = () => (
-  <svg viewBox="0 0 88 72" fill="none" className="h-16 w-[76px] shrink-0" aria-hidden="true">
-    <ellipse cx="44" cy="61" rx="30" ry="6" fill="#BFDBFE" fillOpacity="0.6" />
-    <circle cx="44" cy="34" r="24" fill="#DBEAFE" />
-    {/* Presentation board */}
-    <rect x="38" y="16" width="34" height="25" rx="4" fill="#FFFFFF" stroke="#60A5FA" strokeWidth="1.5" />
-    <rect x="43" y="29" width="5" height="8" rx="1.5" fill="#93C5FD" />
-    <rect x="51" y="24" width="5" height="13" rx="1.5" fill="#3B82F6" />
-    <rect x="59" y="20" width="5" height="17" rx="1.5" fill="#082D69" />
-    <line x1="55" y1="41" x2="55" y2="54" stroke="#60A5FA" strokeWidth="2" strokeLinecap="round" />
-    <line x1="48" y1="54" x2="62" y2="54" stroke="#3B82F6" strokeWidth="2" strokeLinecap="round" />
-    {/* Supervisor figure */}
-    <circle cx="29" cy="27" r="7.5" fill="#1D4ED8" />
-    <path d="M17 55c0-7.2 5.4-12.5 12-12.5S41 47.8 41 55v2H17v-2Z" fill="#082D69" />
-    <path d="M26.5 42.5L29 50l2.5-7.5" fill="#FFFFFF" />
-    <path d="M28.2 44.5l.8 6.5.8-6.5" fill="#60A5FA" />
-    <path d="M36 45l8-8" stroke="#082D69" strokeWidth="2" strokeLinecap="round" />
   </svg>
 );
 
@@ -267,16 +226,6 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
   const activeEnrollments = useMemo(
     () => filteredEnrollments.filter((e) => e.status === 'active'),
     [filteredEnrollments]
-  );
-
-  const supervisors = useMemo(
-    () =>
-      state.users.filter((u) => {
-        if (!u.roles.includes('supervisor')) return false;
-        if (unitFilter !== 'all' && u.unitId && u.unitId !== unitFilter) return false;
-        return true;
-      }),
-    [state.users, unitFilter]
   );
 
   const todayAttendance = useMemo(
@@ -577,30 +526,9 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
         </div>
       </div>
 
-      {/* Row 1: 6 KPI Cards with Blue-White Gradient & Illustrations */}
-      <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
-        {/* 1. Total Peserta PKL */}
-        <button
-          type="button"
-          onClick={() => onNavigate('peserta')}
-          className="shadow-card hover:shadow-card-hover group flex flex-col items-center justify-between rounded-2xl border border-[#BFDBFE] bg-gradient-to-br from-[#DBEAFE] via-[#EFF6FF] to-white p-4 text-center transition-all hover:border-[#60A5FA]"
-        >
-          <div className="transition-transform duration-200 group-hover:scale-105">
-            <PesertaPklIllustration />
-          </div>
-          <span className="mt-2.5 text-[12px] font-semibold leading-snug text-[#082D69]">
-            Total Peserta PKL
-          </span>
-          <div className="mt-1.5 text-[28px] font-bold leading-none tabular-nums text-[#082D69]">
-            {filteredEnrollments.length}
-          </div>
-          <div className="mt-2 flex items-center gap-1 text-[11px] font-medium text-[#475569]">
-            <span className="truncate">{state.units.filter((u) => u.isActive).length} bidang kerja</span>
-            <ArrowRight className="h-3 w-3 shrink-0 text-[#1D4ED8] opacity-0 transition-opacity group-hover:opacity-100" />
-          </div>
-        </button>
-
-        {/* 2. Peserta Aktif */}
+      {/* Ringkasan utama */}
+      <div className="grid grid-cols-2 gap-3.5 sm:gap-4 xl:grid-cols-4">
+        {/* 1. Peserta Aktif */}
         <button
           type="button"
           onClick={() => onNavigate('peserta')}
@@ -621,28 +549,7 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
           </div>
         </button>
 
-        {/* 3. Total Pembimbing */}
-        <button
-          type="button"
-          onClick={() => onNavigate(canManageProgram ? 'pengaturan' : 'peserta')}
-          className="shadow-card hover:shadow-card-hover group flex flex-col items-center justify-between rounded-2xl border border-[#BFDBFE] bg-gradient-to-br from-[#DBEAFE] via-[#EFF6FF] to-white p-4 text-center transition-all hover:border-[#60A5FA]"
-        >
-          <div className="transition-transform duration-200 group-hover:scale-105">
-            <TotalPembimbingIllustration />
-          </div>
-          <span className="mt-2.5 text-[12px] font-semibold leading-snug text-[#082D69]">
-            Total Pembimbing
-          </span>
-          <div className="mt-1.5 text-[28px] font-bold leading-none tabular-nums text-[#082D69]">
-            {supervisors.length}
-          </div>
-          <div className="mt-2 flex items-center gap-1 text-[11px] font-medium text-[#475569]">
-            <span className="truncate">Pembimbing terdaftar</span>
-            <ArrowRight className="h-3 w-3 shrink-0 text-[#1D4ED8] opacity-0 transition-opacity group-hover:opacity-100" />
-          </div>
-        </button>
-
-        {/* 4. Kehadiran Hari Ini */}
+        {/* 2. Kehadiran Hari Ini */}
         <button
           type="button"
           onClick={() => onNavigate('absensi')}
@@ -668,7 +575,7 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
           </div>
         </button>
 
-        {/* 5. Pengajuan Menunggu Persetujuan */}
+        {/* 3. Pengajuan Menunggu Persetujuan */}
         <button
           type="button"
           onClick={() => onNavigate(canReviewAny ? 'tinjauan' : 'progres')}
@@ -691,7 +598,7 @@ export const RingkasanPage: React.FC<RingkasanPageProps> = ({
           </div>
         </button>
 
-        {/* 6. Total Proyek Berjalan */}
+        {/* 4. Total Proyek Berjalan */}
         <button
           type="button"
           onClick={() => onNavigate('proyek')}
