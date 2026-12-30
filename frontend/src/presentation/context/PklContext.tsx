@@ -13,6 +13,7 @@ import {
   MilestoneStatus,
   ParticipantReport,
   Project,
+  ProjectStatus,
   ReportSourceRef,
   RoleCode,
   School,
@@ -125,6 +126,18 @@ interface PklContextValue {
     firstMilestoneTitle?: string;
     firstMilestoneDueDate?: string;
   }) => void;
+  updateProject: (
+    projectId: string,
+    input: {
+      title: string;
+      description?: string;
+      unitId: string;
+      targetEndDate?: string;
+      memberEnrollmentIds: string[];
+      status: ProjectStatus;
+      evidenceUrl?: string;
+    }
+  ) => void;
   updateProjectDocumentation: (
     projectId: string,
     input: {
@@ -713,6 +726,36 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       projects: [newProj, ...prev.projects],
       auditLogs: appendAudit(prev, 'PROJECT_CREATED', 'projects', projId),
     }));
+  };
+
+  const updateProject: PklContextValue['updateProject'] = (projectId, input) => {
+    if (!canManageProgram) return;
+    const unit = state.units.find((item) => item.id === input.unitId);
+    const now = new Date().toISOString();
+    setState((prev) => {
+      const project = prev.projects.find((item) => item.id === projectId);
+      if (!project) return prev;
+      return {
+        ...prev,
+        projects: prev.projects.map((item) =>
+          item.id === projectId
+            ? {
+                ...item,
+                title: input.title.trim(),
+                description: input.description?.trim() || undefined,
+                unitId: input.unitId,
+                unitName: unit?.name ?? item.unitName,
+                targetEndDate: input.targetEndDate || undefined,
+                memberEnrollmentIds: [...new Set(input.memberEnrollmentIds)],
+                status: input.status,
+                evidenceUrl: input.evidenceUrl?.trim() || undefined,
+                updatedAt: now,
+              }
+            : item
+        ),
+        auditLogs: appendAudit(prev, 'PROJECT_UPDATED', 'projects', projectId),
+      };
+    });
   };
 
   const updateProjectDocumentation: PklContextValue['updateProjectDocumentation'] = (
@@ -1524,6 +1567,7 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         saveDailyEntry,
         reviewDailyEntry,
         createProject,
+        updateProject,
         updateProjectDocumentation,
         updateMilestoneStatus,
         addFeedback,

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Plus,
   CheckCircle2,
@@ -8,6 +8,7 @@ import {
   ImagePlus,
   Link2,
   Save,
+  Pencil,
   UserRound,
   Users,
   FolderKanban,
@@ -15,6 +16,7 @@ import {
   Filter,
   GitBranch,
   Target,
+  X,
 } from 'lucide-react';
 import { usePkl } from '../context/PklContext';
 import {
@@ -24,15 +26,37 @@ import {
   formatDateTimeWib,
 } from '../utils/formatters';
 import { StatusBadge } from '../components/StatusBadge';
-import { MilestoneStatus } from '../../domain/models/domain';
+import { MilestoneStatus, ProjectStatus } from '../../domain/models/domain';
+
+const PROJECT_STATUSES: ProjectStatus[] = [
+  'planned',
+  'in_progress',
+  'in_review',
+  'completed',
+  'on_hold',
+  'cancelled',
+];
+
+interface ProjectEditForm {
+  projectId: string;
+  title: string;
+  description: string;
+  unitId: string;
+  targetEndDate: string;
+  memberEnrollmentIds: string[];
+  status: ProjectStatus;
+  evidenceUrl: string;
+}
 
 export const ProyekPage: React.FC = () => {
   const {
     state,
     visibleEnrollments,
+    canManageProgram,
     canReviewAny,
     isReadOnlyLeader,
     createProject,
+    updateProject,
     updateProjectDocumentation,
     updateMilestoneStatus,
   } = usePkl();
@@ -41,9 +65,13 @@ export const ProyekPage: React.FC = () => {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [unitId, setUnitId] = useState(state.units[0]?.id ?? '');
+  const [memberEnrollmentIds, setMemberEnrollmentIds] = useState<string[]>([]);
+  const [createError, setCreateError] = useState<string | null>(null);
   const [targetEndDate, setTargetEndDate] = useState('2026-12-29');
   const [firstMilestoneTitle, setFirstMilestoneTitle] = useState('');
   const [newEvidenceUrl, setNewEvidenceUrl] = useState('');
+  const [editForm, setEditForm] = useState<ProjectEditForm | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
 
   const [expandedProjectId, setExpandedProjectId] = useState<string | null>(null);
   const [docLinks, setDocLinks] = useState<Record<string, string>>({});
@@ -52,6 +80,12 @@ export const ProyekPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [unitFilter, setUnitFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
+
+  useEffect(() => {
+    if (!state.units.some((unit) => unit.id === unitId)) {
+      setUnitId(state.units[0]?.id ?? '');
+    }
+  }, [state.units, unitId]);
 
   const visibleIds = new Set(visibleEnrollments.map((e) => e.id));
   const projects = state.projects.filter(
@@ -90,13 +124,18 @@ export const ProyekPage: React.FC = () => {
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
+    setCreateError(null);
     if (!title.trim()) return;
+    if (memberEnrollmentIds.length === 0) {
+      setCreateError('Pilih minimal satu peserta untuk proyek ini.');
+      return;
+    }
     createProject({
       title: title.trim(),
       description: description.trim() || undefined,
       unitId,
       targetEndDate,
-      memberEnrollmentIds: visibleEnrollments.slice(0, 2).map((en) => en.id),
+      memberEnrollmentIds,
       evidenceUrl: newEvidenceUrl.trim() || undefined,
       firstMilestoneTitle: firstMilestoneTitle.trim() || undefined,
       firstMilestoneDueDate: targetEndDate,
@@ -105,7 +144,46 @@ export const ProyekPage: React.FC = () => {
     setDescription('');
     setFirstMilestoneTitle('');
     setNewEvidenceUrl('');
+    setMemberEnrollmentIds([]);
     setShowCreate(false);
+  };
+
+  const startProjectEdit = (project: (typeof state.projects)[number]) => {
+    setEditForm({
+      projectId: project.id,
+      title: project.title,
+      description: project.description ?? '',
+      unitId: project.unitId,
+      targetEndDate: project.targetEndDate?.slice(0, 10) ?? '',
+      memberEnrollmentIds: [...project.memberEnrollmentIds],
+      status: project.status,
+      evidenceUrl: project.evidenceUrl ?? '',
+    });
+    setEditError(null);
+  };
+
+  const handleSaveProject = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editForm) return;
+    if (!editForm.title.trim()) {
+      setEditError('Nama proyek wajib diisi.');
+      return;
+    }
+    if (!editForm.memberEnrollmentIds.length) {
+      setEditError('Pilih minimal satu peserta untuk proyek ini.');
+      return;
+    }
+    updateProject(editForm.projectId, {
+      title: editForm.title,
+      description: editForm.description,
+      unitId: editForm.unitId,
+      targetEndDate: editForm.targetEndDate,
+      memberEnrollmentIds: editForm.memberEnrollmentIds,
+      status: editForm.status,
+      evidenceUrl: editForm.evidenceUrl,
+    });
+    setEditForm(null);
+    setEditError(null);
   };
 
   const handleSaveDoc = (projectId: string, currentUrl?: string, currentNote?: string) => {
@@ -157,7 +235,10 @@ export const ProyekPage: React.FC = () => {
         {!isReadOnlyLeader && (
           <button
             type="button"
-            onClick={() => setShowCreate((v) => !v)}
+            onClick={() => {
+              setShowCreate((value) => !value);
+              setCreateError(null);
+            }}
             className="inline-flex items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-[#082D69]"
           >
             <Plus className="h-4 w-4" />
@@ -197,6 +278,87 @@ export const ProyekPage: React.FC = () => {
                 ))}
               </select>
             </div>
+            <fieldset className="sm:col-span-2" aria-describedby="project-members-help">
+              <legend className="text-xs font-medium text-[#475569]">
+                Peserta Proyek
+              </legend>
+              <p id="project-members-help" className="mt-1 text-xs text-[#64748B]">
+                Tambahkan peserta satu per satu. Anda dapat memilih lebih dari satu.
+              </p>
+              {createError && (
+                <p role="alert" className="mt-2 text-sm text-red-700">
+                  {createError}
+                </p>
+              )}
+              <label
+                htmlFor="project-participant-select"
+                className="mt-2 block text-xs font-medium text-[#475569]"
+              >
+                Tambah peserta
+              </label>
+              <select
+                id="project-participant-select"
+                value=""
+                disabled={
+                  visibleEnrollments.length === 0 ||
+                  memberEnrollmentIds.length === visibleEnrollments.length
+                }
+                onChange={(event) => {
+                  const enrollmentId = event.target.value;
+                  if (!enrollmentId) return;
+                  setMemberEnrollmentIds((current) =>
+                    current.includes(enrollmentId) ? current : [...current, enrollmentId]
+                  );
+                  setCreateError(null);
+                }}
+                className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <option value="">
+                  {visibleEnrollments.length === 0
+                    ? 'Belum ada peserta yang dapat dipilih'
+                    : memberEnrollmentIds.length === visibleEnrollments.length
+                      ? 'Semua peserta sudah dipilih'
+                      : 'Pilih peserta'}
+                </option>
+                {visibleEnrollments
+                  .filter((enrollment) => !memberEnrollmentIds.includes(enrollment.id))
+                  .map((enrollment) => (
+                    <option key={enrollment.id} value={enrollment.id}>
+                      {enrollment.participantName} · {enrollment.unitName}
+                    </option>
+                  ))}
+              </select>
+              {memberEnrollmentIds.length > 0 ? (
+                <ul className="mt-2 flex flex-wrap gap-2">
+                  {memberEnrollmentIds.map((id) => {
+                    const enrollment = visibleEnrollments.find((item) => item.id === id);
+                    if (!enrollment) return null;
+                    return (
+                      <li key={id}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setMemberEnrollmentIds((current) =>
+                              current.filter((memberId) => memberId !== id)
+                            )
+                          }
+                          aria-label={`Hapus ${enrollment.participantName} dari proyek`}
+                          className="inline-flex items-center gap-1 rounded-full border border-[#BFDBFE] bg-[#EFF6FF] px-2.5 py-1 text-xs font-medium text-[#082D69] hover:bg-[#DBEAFE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
+                        >
+                          {enrollment.participantName}
+                          <X className="h-3 w-3" aria-hidden="true" />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="mt-1 text-xs text-[#64748B]">Belum ada peserta dipilih.</p>
+              )}
+              <p className="mt-1 text-xs text-[#64748B]" aria-live="polite">
+                {memberEnrollmentIds.length} peserta dipilih.
+              </p>
+            </fieldset>
             <div>
               <label className="block text-xs font-medium text-[#475569]">Milestone Awal</label>
               <input
@@ -240,7 +402,10 @@ export const ProyekPage: React.FC = () => {
           <div className="flex justify-end gap-2">
             <button
               type="button"
-              onClick={() => setShowCreate(false)}
+              onClick={() => {
+                setShowCreate(false);
+                setCreateError(null);
+              }}
               className="rounded-lg border border-[#BFDBFE] bg-white/85 px-4 py-2 text-sm font-medium text-[#082D69] hover:bg-[#EFF6FF]"
             >
               Batal
@@ -460,6 +625,24 @@ export const ProyekPage: React.FC = () => {
                   </div>
                   <div className="flex items-center gap-2">
                     <StatusBadge label={pm.label} badgeClass={pm.badgeClass} />
+                    {canManageProgram && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          editForm?.projectId === proj.id
+                            ? setEditForm(null)
+                            : startProjectEdit(proj)
+                        }
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-1.5 text-xs font-medium text-[#082D69] transition-colors hover:bg-[#DBEAFE]/50"
+                      >
+                        {editForm?.projectId === proj.id ? (
+                          <X className="h-3.5 w-3.5" />
+                        ) : (
+                          <Pencil className="h-3.5 w-3.5" />
+                        )}
+                        <span>{editForm?.projectId === proj.id ? 'Batal Edit' : 'Ubah Proyek'}</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() =>
@@ -477,6 +660,184 @@ export const ProyekPage: React.FC = () => {
                   </div>
                 </div>
               </div>
+
+              {editForm?.projectId === proj.id && (
+                <form
+                  onSubmit={handleSaveProject}
+                  className="border-b border-[#DBEAFE] bg-white/80 p-5"
+                >
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="block text-xs font-medium text-[#475569]">
+                        Nama Proyek
+                      </label>
+                      <input
+                        required
+                        value={editForm.title}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, title: e.target.value })
+                        }
+                        className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white px-3 py-2 text-sm focus:border-[#1D4ED8]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#475569]">
+                        Bidang
+                      </label>
+                      <select
+                        value={editForm.unitId}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, unitId: e.target.value })
+                        }
+                        className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white px-3 py-2 text-sm focus:border-[#1D4ED8]"
+                      >
+                        {state.units.map((unit) => (
+                          <option key={unit.id} value={unit.id}>
+                            {unit.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#475569]">
+                        Status Proyek
+                      </label>
+                      <select
+                        value={editForm.status}
+                        onChange={(e) =>
+                          setEditForm({
+                            ...editForm,
+                            status: e.target.value as ProjectStatus,
+                          })
+                        }
+                        className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white px-3 py-2 text-sm focus:border-[#1D4ED8]"
+                      >
+                        {PROJECT_STATUSES.map((status) => (
+                          <option key={status} value={status}>
+                            {PROJECT_STATUS_META[status].label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-[#475569]">
+                        Target Selesai
+                      </label>
+                      <input
+                        type="date"
+                        value={editForm.targetEndDate}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, targetEndDate: e.target.value })
+                        }
+                        className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white px-3 py-2 text-sm focus:border-[#1D4ED8]"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-medium text-[#475569]">
+                        Peserta PKL
+                      </label>
+                      <select
+                        value=""
+                        onChange={(e) => {
+                          const enrollmentId = e.target.value;
+                          if (
+                            enrollmentId &&
+                            !editForm.memberEnrollmentIds.includes(enrollmentId)
+                          ) {
+                            setEditForm({
+                              ...editForm,
+                              memberEnrollmentIds: [
+                                ...editForm.memberEnrollmentIds,
+                                enrollmentId,
+                              ],
+                            });
+                          }
+                        }}
+                        className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white px-3 py-2 text-sm focus:border-[#1D4ED8]"
+                      >
+                        <option value="">Pilih peserta untuk ditambahkan...</option>
+                        {visibleEnrollments
+                          .filter(
+                            (enrollment) =>
+                              !editForm.memberEnrollmentIds.includes(enrollment.id)
+                          )
+                          .map((enrollment) => (
+                            <option key={enrollment.id} value={enrollment.id}>
+                              {enrollment.participantName} - {enrollment.unitName}
+                            </option>
+                          ))}
+                      </select>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {editForm.memberEnrollmentIds.map((enrollmentId) => {
+                          const enrollment = state.enrollments.find(
+                            (item) => item.id === enrollmentId
+                          );
+                          return (
+                            <button
+                              key={enrollmentId}
+                              type="button"
+                              onClick={() =>
+                                setEditForm({
+                                  ...editForm,
+                                  memberEnrollmentIds:
+                                    editForm.memberEnrollmentIds.filter(
+                                      (id) => id !== enrollmentId
+                                    ),
+                                })
+                              }
+                              className="inline-flex items-center gap-1 rounded-full bg-[#EFF6FF] px-3 py-1 text-xs font-medium text-[#1D4ED8]"
+                            >
+                              <span>{enrollment?.participantName ?? 'Peserta tidak ditemukan'}</span>
+                              <X className="h-3 w-3" />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-medium text-[#475569]">
+                        Deskripsi
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={editForm.description}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, description: e.target.value })
+                        }
+                        className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white px-3 py-2 text-sm focus:border-[#1D4ED8]"
+                      />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-medium text-[#475569]">
+                        Repositori / GitHub
+                      </label>
+                      <input
+                        type="url"
+                        value={editForm.evidenceUrl}
+                        onChange={(e) =>
+                          setEditForm({ ...editForm, evidenceUrl: e.target.value })
+                        }
+                        placeholder="https://github.com/..."
+                        className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white px-3 py-2 text-sm focus:border-[#1D4ED8]"
+                      />
+                    </div>
+                  </div>
+                  {editError && (
+                    <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800">
+                      {editError}
+                    </div>
+                  )}
+                  <div className="mt-4 flex justify-end">
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#082D69]"
+                    >
+                      <Save className="h-3.5 w-3.5" />
+                      <span>Simpan Perubahan</span>
+                    </button>
+                  </div>
+                </form>
+              )}
 
               {/* Detail & Dokumentasi Proyek */}
               {isExpanded && (
