@@ -235,6 +235,283 @@ Deno.serve(async (request) => {
   }
 
   const action = body.action;
+  if (action === 'update-participant') {
+    const enrollmentId = readText(body.enrollmentId, 160);
+    const fullName = readText(body.fullName, 120);
+    const emailValue = readText(body.email, 254);
+    const email = emailValue?.toLowerCase();
+    const schoolId = readText(body.schoolId, 100);
+    const studyProgram = readText(body.studyProgram, 120);
+    const periodId = readText(body.periodId, 100);
+    const unitId = readText(body.unitId, 100);
+    const supervisorUserId = readText(body.supervisorUserId, 160);
+    const startDate = readText(body.startDate, 10);
+    const endDate = readText(body.endDate, 10);
+    const isDate = (value: string | null) => {
+      if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      const date = new Date(`${value}T00:00:00.000Z`);
+      return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+    };
+    if (
+      !enrollmentId ||
+      !fullName ||
+      !email ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      !schoolId ||
+      !studyProgram ||
+      !periodId ||
+      !unitId ||
+      !supervisorUserId ||
+      !isDate(startDate) ||
+      !isDate(endDate) ||
+      startDate > endDate
+    ) {
+      return respond(400, { error: 'Lengkapi data peserta dengan format yang valid.' });
+    }
+
+    const { data: enrollmentRow, error: enrollmentError } = await adminClient
+      .from('app_documents')
+      .select('id, data')
+      .eq('collection_path', 'enrollments')
+      .eq('id', enrollmentId)
+      .maybeSingle();
+    if (enrollmentError) {
+      return respond(500, { error: 'Data pendaftaran peserta gagal dimuat.' });
+    }
+    if (!enrollmentRow || !isRecord(enrollmentRow.data)) {
+      return respond(404, { error: 'Pendaftaran peserta tidak ditemukan.' });
+    }
+    const participantUserId = readText(enrollmentRow.data.participantUserId, 160);
+    if (!participantUserId) {
+      return respond(400, { error: 'Akun peserta pada pendaftaran tidak valid.' });
+    }
+
+    const [
+      { data: participant, error: participantError },
+      { data: schoolRow, error: schoolError },
+      { data: unitRow, error: unitError },
+      { data: periodRow, error: periodError },
+      { data: supervisor, error: supervisorError },
+      { data: userRow, error: userRowError },
+      { data: participantEnrollments, error: enrollmentsError },
+    ] = await Promise.all([
+      adminClient
+        .from('user_profiles')
+        .select('auth_user_id, app_user_id, email, full_name, roles, account_status, unit_id, updated_at')
+        .eq('app_user_id', participantUserId)
+        .maybeSingle(),
+      adminClient
+        .from('app_documents')
+        .select('data')
+        .eq('collection_path', 'schools')
+        .eq('id', schoolId)
+        .maybeSingle(),
+      adminClient
+        .from('app_documents')
+        .select('data')
+        .eq('collection_path', 'units')
+        .eq('id', unitId)
+        .maybeSingle(),
+      adminClient
+        .from('app_documents')
+        .select('data')
+        .eq('collection_path', 'internship_periods')
+        .eq('id', periodId)
+        .maybeSingle(),
+      adminClient
+        .from('user_profiles')
+        .select('app_user_id, full_name, roles, account_status')
+        .eq('app_user_id', supervisorUserId)
+        .maybeSingle(),
+      adminClient
+        .from('app_documents')
+        .select('data')
+        .eq('collection_path', 'users')
+        .eq('id', participantUserId)
+        .maybeSingle(),
+      adminClient
+        .from('app_documents')
+        .select('id, data')
+        .eq('collection_path', 'enrollments')
+        .contains('data', { participantUserId }),
+    ]);
+    if (
+      participantError ||
+      schoolError ||
+      unitError ||
+      periodError ||
+      supervisorError ||
+      userRowError ||
+      enrollmentsError
+    ) {
+      return respond(500, { error: 'Data peserta atau referensi gagal diperiksa.' });
+    }
+    if (
+      !participant ||
+      !Array.isArray(participant.roles) ||
+      !participant.roles.includes('participant')
+    ) {
+      return respond(404, { error: 'Akun peserta tidak ditemukan.' });
+    }
+    if (!isRecord(schoolRow?.data) || !isRecord(unitRow?.data) || !isRecord(periodRow?.data)) {
+      return respond(400, { error: 'Sekolah, bidang, atau periode tidak ditemukan.' });
+    }
+    const currentSupervisorIds = Array.isArray(enrollmentRow.data.supervisorUserIds)
+      ? enrollmentRow.data.supervisorUserIds
+      : [];
+    const keepsCurrentSupervisor = currentSupervisorIds.includes(supervisorUserId);
+    if (
+      !supervisor ||
+      (supervisor.account_status !== 'active' && !keepsCurrentSupervisor) ||
+      !Array.isArray(supervisor.roles) ||
+      !supervisor.roles.includes('supervisor')
+    ) {
+      return respond(400, { error: 'Pembimbing yang dipilih tidak aktif atau tidak valid.' });
+    }
+    if (!(participantEnrollments ?? []).some((row) => row.id === enrollmentId)) {
+      return respond(404, { error: 'Pendaftaran peserta tidak ditemukan.' });
+    }
+    if ((participantEnrollments ?? []).some((row) => !isRecord(row.data))) {
+      return respond(500, { error: 'Riwayat pendaftaran peserta tidak valid.' });
+    }
+
+    const { data: duplicateEmail, error: duplicateEmailError } = await adminClient
+      .from('user_profiles')
+      .select('auth_user_id')
+      .eq('email', email)
+      .neq('auth_user_id', participant.auth_user_id)
+      .limit(1)
+      .maybeSingle();
+    if (duplicateEmailError) {
+      return respond(500, { error: 'Alamat email peserta gagal diperiksa.' });
+    }
+    if (duplicateEmail) {
+      return respond(409, { error: 'Email tersebut sudah dipakai akun lain.' });
+    }
+
+    const emailChanged = email !== participant.email.toLowerCase();
+    if (emailChanged) {
+      const { error: authUpdateError } = await adminClient.auth.admin.updateUserById(
+        participant.auth_user_id,
+        { email, email_confirm: true }
+      );
+      if (authUpdateError) {
+        if (authUpdateError.code === 'email_exists') {
+          return respond(409, { error: 'Email tersebut sudah dipakai akun lain.' });
+        }
+        return respond(400, { error: 'Email login peserta gagal diubah.' });
+      }
+    }
+
+    const now = new Date().toISOString();
+    const { data: profileUpdated, error: profileUpdateError } = await adminClient
+      .from('user_profiles')
+      .update({ email, full_name: fullName, unit_id: unitId, updated_at: now })
+      .eq('auth_user_id', participant.auth_user_id)
+      .select('auth_user_id')
+      .maybeSingle();
+    if (profileUpdateError || !profileUpdated) {
+      if (emailChanged) {
+        const { error: rollbackError } = await adminClient.auth.admin.updateUserById(
+          participant.auth_user_id,
+          { email: participant.email, email_confirm: true }
+        );
+        if (rollbackError) {
+          console.error('Participant email rollback failed', rollbackError);
+          return respond(500, {
+            error: 'Email login berubah, tetapi profil gagal diperbarui. Hubungi administrator.',
+          });
+        }
+      }
+      return respond(500, { error: 'Profil peserta gagal diperbarui.' });
+    }
+
+    const currentUserDocument: JsonRecord = isRecord(userRow?.data)
+      ? userRow.data
+      : {
+          id: participant.app_user_id,
+          email: participant.email,
+          fullName: participant.full_name,
+          accountStatus: participant.account_status,
+          roles: participant.roles,
+          unitId: participant.unit_id,
+        };
+    const updatedUserDocument = {
+      ...currentUserDocument,
+      id: participant.app_user_id,
+      email,
+      fullName,
+      unitId,
+      updatedAt: now,
+    };
+    const enrollmentDocuments: { collection_path: string; id: string; data: JsonRecord }[] = [];
+    for (const row of participantEnrollments ?? []) {
+      if (!isRecord(row.data)) continue;
+      const updatedEnrollment: JsonRecord = {
+        ...row.data,
+        participantName: fullName,
+        participantEmail: email,
+      };
+      if (row.id === enrollmentId) {
+        Object.assign(updatedEnrollment, {
+          schoolId,
+          schoolName: schoolRow.data.name,
+          studyProgram,
+          periodId,
+          periodName: periodRow.data.name,
+          unitId,
+          unitName: unitRow.data.name,
+          supervisorUserIds: [supervisor.app_user_id],
+          supervisorNames: [supervisor.full_name],
+          startDate,
+          endDate,
+        });
+      }
+      enrollmentDocuments.push({
+        collection_path: 'enrollments',
+        id: row.id,
+        data: updatedEnrollment,
+      });
+    }
+
+    const audit = createAudit(actor, 'ENROLLMENT_UPDATED', 'enrollments', enrollmentId);
+    const { error: documentsUpdateError } = await adminClient
+      .from('app_documents')
+      .upsert([
+        { collection_path: 'users', id: participant.app_user_id, data: updatedUserDocument },
+        ...enrollmentDocuments,
+        { collection_path: 'audit_logs', id: audit.id, data: audit },
+      ], { onConflict: 'collection_path,id' });
+    if (documentsUpdateError) {
+      const rollbackErrors: string[] = [];
+      const { error: profileRollbackError } = await adminClient
+        .from('user_profiles')
+        .update({
+          email: participant.email,
+          full_name: participant.full_name,
+          unit_id: participant.unit_id,
+          updated_at: participant.updated_at,
+        })
+        .eq('auth_user_id', participant.auth_user_id);
+      if (profileRollbackError) rollbackErrors.push(profileRollbackError.message);
+      if (emailChanged) {
+        const { error: authRollbackError } = await adminClient.auth.admin.updateUserById(
+          participant.auth_user_id,
+          { email: participant.email, email_confirm: true }
+        );
+        if (authRollbackError) rollbackErrors.push(authRollbackError.message);
+      }
+      if (rollbackErrors.length > 0) {
+        console.error('Participant profile rollback failed', rollbackErrors);
+        return respond(500, {
+          error: 'Perubahan profil gagal dan pemulihan belum tuntas. Hubungi administrator.',
+        });
+      }
+      return respond(500, { error: 'Data peserta gagal disimpan.' });
+    }
+    return respond(200, { ok: true });
+  }
+
   if (
     action !== 'update-supervisor' &&
     action !== 'disable-supervisor' &&

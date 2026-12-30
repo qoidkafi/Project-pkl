@@ -52,6 +52,19 @@ type DirectoryManagementInput =
   | { action: 'update-supervisor'; supervisorUserId: string; fullName: string; email: string }
   | { action: 'disable-supervisor' | 'activate-supervisor'; supervisorUserId: string };
 
+type ParticipantEnrollmentUpdate = {
+  enrollmentId: string;
+  fullName: string;
+  email: string;
+  schoolId: string;
+  studyProgram: string;
+  periodId: string;
+  unitId: string;
+  supervisorUserId: string;
+  startDate: string;
+  endDate: string;
+};
+
 interface PklContextValue {
   state: AppDatabaseState;
   currentUser: UserAccount;
@@ -190,6 +203,9 @@ interface PklContextValue {
     startDate: string;
     endDate: string;
   }) => Promise<{ ok: boolean; message?: string }>;
+  updateParticipantEnrollment: (
+    input: ParticipantEnrollmentUpdate
+  ) => Promise<{ ok: boolean; message?: string }>;
   resetDemoData: () => void;
 }
 
@@ -1356,6 +1372,126 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { ok: true };
   };
 
+  const updateParticipantEnrollment: PklContextValue['updateParticipantEnrollment'] = async (input) => {
+    if (supabaseConfigured ? !currentUser.roles.includes('admin') : !canManageProgram) {
+      return { ok: false, message: 'Hanya admin yang dapat mengubah data peserta.' };
+    }
+
+    const fullName = input.fullName.trim();
+    const email = input.email.trim().toLowerCase();
+    const studyProgram = input.studyProgram.trim();
+    if (!fullName || !studyProgram || !input.schoolId || !input.periodId || !input.unitId) {
+      return { ok: false, message: 'Lengkapi semua data peserta.' };
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return { ok: false, message: 'Masukkan alamat email yang valid.' };
+    }
+    if (!input.startDate || !input.endDate || input.startDate > input.endDate) {
+      return { ok: false, message: 'Tanggal mulai dan selesai PKL tidak valid.' };
+    }
+
+    const enrollment = state.enrollments.find((item) => item.id === input.enrollmentId);
+    if (!enrollment) return { ok: false, message: 'Pendaftaran peserta tidak ditemukan.' };
+    const participant = state.users.find((item) => item.id === enrollment.participantUserId);
+    if (!participant || !participant.roles.includes('participant')) {
+      return { ok: false, message: 'Akun peserta tidak ditemukan.' };
+    }
+
+    if (supabaseConfigured) {
+      if (!supabase || !stateRepository || !authUserId || !remoteStateReady) {
+        return { ok: false, message: 'Sesi Supabase belum siap. Masuk kembali, lalu coba lagi.' };
+      }
+      const { data, error } = await supabase.functions.invoke<{ ok: boolean }>(
+        'manage-directory',
+        { body: { action: 'update-participant', ...input, fullName, email, studyProgram } }
+      );
+      if (error) {
+        let message = error.message;
+        if (error.context instanceof Response) {
+          const responseBody = await error.context.clone().json().catch(() => null);
+          if (
+            typeof responseBody === 'object' &&
+            responseBody !== null &&
+            'error' in responseBody &&
+            typeof responseBody.error === 'string'
+          ) {
+            message = responseBody.error;
+          }
+        }
+        return { ok: false, message };
+      }
+      if (!data?.ok) {
+        return { ok: false, message: 'Supabase tidak mengonfirmasi perubahan data peserta.' };
+      }
+
+      try {
+        const { state: loadedState } = await stateRepository.load();
+        setState(loadedState);
+        setSyncError(null);
+        return { ok: true };
+      } catch {
+        setSyncError('Perubahan peserta tersimpan, tetapi data terbaru gagal dimuat ulang.');
+        return {
+          ok: true,
+          message: 'Perubahan tersimpan. Muat ulang halaman untuk melihat data terbaru.',
+        };
+      }
+    }
+
+    const school = state.schools.find((item) => item.id === input.schoolId);
+    const period = state.periods.find((item) => item.id === input.periodId);
+    const unit = state.units.find((item) => item.id === input.unitId);
+    const supervisor = state.users.find(
+      (item) => item.id === input.supervisorUserId && item.roles.includes('supervisor')
+    );
+    if (!school || !period || !unit || !supervisor) {
+      return { ok: false, message: 'Sekolah, periode, bidang, atau pembimbing tidak ditemukan.' };
+    }
+    if (
+      supervisor.accountStatus !== 'active' &&
+      !enrollment.supervisorUserIds.includes(supervisor.id)
+    ) {
+      return { ok: false, message: 'Pilih pembimbing yang masih aktif.' };
+    }
+    if (state.users.some(
+      (item) => item.id !== participant.id && item.email.toLowerCase() === email
+    )) {
+      return { ok: false, message: 'Email tersebut sudah dipakai akun lain.' };
+    }
+
+    const now = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      users: prev.users.map((item) =>
+        item.id === participant.id
+          ? { ...item, fullName, email, unitId: input.unitId, updatedAt: now }
+          : item
+      ),
+      enrollments: prev.enrollments.map((item) => {
+        if (item.participantUserId !== participant.id) return item;
+        const updated = { ...item, participantName: fullName, participantEmail: email };
+        return item.id === enrollment.id
+          ? {
+              ...updated,
+              schoolId: school.id,
+              schoolName: school.name,
+              studyProgram,
+              periodId: period.id,
+              periodName: period.name,
+              unitId: unit.id,
+              unitName: unit.name,
+              supervisorUserIds: [supervisor.id],
+              supervisorNames: [supervisor.fullName],
+              startDate: input.startDate,
+              endDate: input.endDate,
+            }
+          : updated;
+      }),
+      auditLogs: appendAudit(prev, 'ENROLLMENT_UPDATED', 'enrollments', enrollment.id),
+    }));
+    return { ok: true };
+  };
+
   const resetDemoData = () => {
     if (supabaseConfigured) return;
     const fresh = DemoDataFactory.create();
@@ -1401,6 +1537,7 @@ export const PklProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addSupervisorAccount,
         manageDirectory,
         addParticipantEnrollment,
+        updateParticipantEnrollment,
         resetDemoData,
       }}
     >

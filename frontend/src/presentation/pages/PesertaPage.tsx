@@ -8,6 +8,7 @@ import {
   UserCheck,
   Eye,
   EyeOff,
+  Pencil,
 } from 'lucide-react';
 import type { EnrollmentStatus } from '../../domain/models/domain';
 import { usePkl } from '../context/PklContext';
@@ -44,11 +45,13 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
     canManageProgram,
     isSupabaseMode,
     addParticipantEnrollment,
+    updateParticipantEnrollment,
     updateEnrollmentStatus,
   } = usePkl();
   const [query, setQuery] = useState('');
   const [unitFilter, setUnitFilter] = useState('all');
   const [showAddForm, setShowAddForm] = useState(false);
+  const [editingEnrollmentId, setEditingEnrollmentId] = useState<string | null>(null);
   const [addError, setAddError] = useState<string | null>(null);
   const [addSuccess, setAddSuccess] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -60,9 +63,13 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
   const [schoolId, setSchoolId] = useState(state.schools[0]?.id ?? '');
   const [studyProgram, setStudyProgram] = useState('');
   const [unitId, setUnitId] = useState(state.units[0]?.id ?? '');
+  const [periodId, setPeriodId] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const supervisors = state.users.filter(
     (user) => user.roles.includes('supervisor') && user.accountStatus === 'active'
   );
+  const allSupervisors = state.users.filter((user) => user.roles.includes('supervisor'));
   const [supervisorUserId, setSupervisorUserId] = useState(supervisors[0]?.id ?? '');
   const selectedSupervisorUserId = supervisors.some((user) => user.id === supervisorUserId)
     ? supervisorUserId
@@ -129,6 +136,60 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
       );
     } catch (error) {
       setAddError(error instanceof Error ? error.message : 'Gagal membuat akun peserta.');
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const handleEdit = (enrollment: (typeof visibleEnrollments)[number]) => {
+    setEditingEnrollmentId(enrollment.id);
+    setFullName(enrollment.participantName);
+    setEmail(enrollment.participantEmail);
+    setPassword('');
+    setShowPassword(false);
+    setSchoolId(enrollment.schoolId);
+    setStudyProgram(enrollment.studyProgram);
+    setUnitId(enrollment.unitId);
+    setSupervisorUserId(enrollment.supervisorUserIds[0] ?? supervisors[0]?.id ?? '');
+    setPeriodId(enrollment.periodId);
+    setStartDate(enrollment.startDate);
+    setEndDate(enrollment.endDate);
+    setAddError(null);
+    setAddSuccess(null);
+    setShowAddForm(true);
+  };
+
+  const handleUpdate = async (ev: React.FormEvent) => {
+    ev.preventDefault();
+    if (isCreating || !editingEnrollmentId) return;
+    setIsCreating(true);
+    setAddError(null);
+    setAddSuccess(null);
+    try {
+      const result = await updateParticipantEnrollment({
+        enrollmentId: editingEnrollmentId,
+        fullName: fullName.trim(),
+        email: email.trim(),
+        schoolId,
+        studyProgram: studyProgram.trim(),
+        periodId,
+        unitId,
+        supervisorUserId,
+        startDate,
+        endDate,
+      });
+      if (!result.ok) {
+        setAddError(result.message ?? 'Data peserta gagal diperbarui.');
+        return;
+      }
+      setEditingEnrollmentId(null);
+      setShowAddForm(false);
+      setFullName('');
+      setEmail('');
+      setStudyProgram('');
+      setAddSuccess(result.message ?? 'Data peserta berhasil diperbarui.');
+    } catch (error) {
+      setAddError(error instanceof Error ? error.message : 'Data peserta gagal diperbarui.');
     } finally {
       setIsCreating(false);
     }
@@ -275,16 +336,15 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
           </p>
         </div>
 
-        {canCreateParticipant && (
+        {canCreateParticipant && !editingEnrollmentId && (
           <button
             type="button"
             onClick={() => {
               const nextVisible = !showAddForm;
               setShowAddForm(nextVisible);
-              if (!nextVisible) {
-                setPassword('');
-                setShowPassword(false);
-              }
+              setEditingEnrollmentId(null);
+              setPassword('');
+              setShowPassword(false);
               setAddError(null);
               setAddSuccess(null);
             }}
@@ -305,11 +365,13 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
 
       {showAddForm && canCreateParticipant && (
         <form
-          onSubmit={handleAdd}
+          onSubmit={editingEnrollmentId ? handleUpdate : handleAdd}
           className="shadow-card rounded-2xl border border-[#BFDBFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F7FAFF] to-white p-5 space-y-4"
         >
           <h2 className="text-base font-semibold text-[#082D69]">
-            Daftarkan Peserta Baru ({activePeriod?.name})
+            {editingEnrollmentId
+              ? 'Ubah Data Peserta'
+              : `Daftarkan Peserta Baru (${activePeriod?.name ?? 'Belum ada periode'})`}
           </h2>
           {addError && <p role="alert" className="text-sm text-red-700">{addError}</p>}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -333,8 +395,13 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
                 placeholder="nama@sekolah.sch.id"
                 className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
               />
+              {editingEnrollmentId && (
+                <p className="mt-1 text-xs text-[#64748B]">
+                  Email ini juga digunakan untuk masuk ke akun peserta.
+                </p>
+              )}
             </div>
-            {isSupabaseMode && (
+            {isSupabaseMode && !editingEnrollmentId && (
               <div>
                 <label htmlFor="participant-password" className="block text-xs font-medium text-[#475569]">
                   Kata Sandi Awal
@@ -408,15 +475,17 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
             <div>
               <label className="block text-xs font-medium text-[#475569]">Pembimbing</label>
               <select
-                value={selectedSupervisorUserId}
+                value={editingEnrollmentId ? supervisorUserId : selectedSupervisorUserId}
                 required
                 onChange={(e) => setSupervisorUserId(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
               >
-                {supervisors.length === 0 && <option value="">Tidak ada pembimbing aktif</option>}
-                {supervisors.map((s) => (
+                {(editingEnrollmentId ? allSupervisors : supervisors).length === 0 && (
+                  <option value="">Tidak ada pembimbing aktif</option>
+                )}
+                {(editingEnrollmentId ? allSupervisors : supervisors).map((s) => (
                   <option key={s.id} value={s.id}>
-                    {s.fullName}
+                    {s.fullName}{s.accountStatus === 'active' ? '' : ' (nonaktif)'}
                   </option>
                 ))}
               </select>
@@ -426,17 +495,72 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
                 </p>
               )}
             </div>
+            {editingEnrollmentId && (
+              <>
+                <div>
+                  <label className="block text-xs font-medium text-[#475569]">Periode PKL</label>
+                  <select
+                    required
+                    value={periodId}
+                    onChange={(e) => {
+                      const nextPeriodId = e.target.value;
+                      const nextPeriod = state.periods.find(
+                        (period) => period.id === nextPeriodId
+                      );
+                      setPeriodId(nextPeriodId);
+                      if (nextPeriod) {
+                        setStartDate(nextPeriod.startDate);
+                        setEndDate(nextPeriod.endDate);
+                      }
+                    }}
+                    className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
+                  >
+                    {state.periods.map((period) => (
+                      <option key={period.id} value={period.id}>
+                        {period.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#475569]">Tanggal Mulai</label>
+                  <input
+                    required
+                    type="date"
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-[#475569]">Tanggal Selesai</label>
+                  <input
+                    required
+                    type="date"
+                    value={endDate}
+                    onChange={(e) => setEndDate(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-[#BFDBFE] bg-white/85 px-3 py-2 text-sm focus:border-[#1D4ED8] focus:bg-white"
+                  />
+                </div>
+              </>
+            )}
           </div>
           <div className="flex justify-end gap-2">
             <button
               type="button"
               onClick={() => {
+                if (editingEnrollmentId) {
+                  setFullName('');
+                  setEmail('');
+                  setStudyProgram('');
+                }
                 setShowAddForm(false);
+                setEditingEnrollmentId(null);
                 setPassword('');
                 setShowPassword(false);
                 setAddError(null);
               }}
-              disabled={isCreating || supervisors.length === 0}
+              disabled={isCreating || (!editingEnrollmentId && supervisors.length === 0)}
               className="rounded-lg border border-[#BFDBFE] bg-white/85 px-4 py-2 text-sm font-medium text-[#082D69] hover:bg-[#EFF6FF] disabled:cursor-not-allowed disabled:opacity-60"
             >
               Batal
@@ -447,10 +571,12 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
               className="rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white hover:bg-[#082D69] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isCreating
-                ? 'Membuat akun...'
-                : isSupabaseMode
-                  ? 'Buat Akun & Daftarkan'
-                  : 'Simpan Peserta'}
+                ? editingEnrollmentId ? 'Menyimpan...' : 'Membuat akun...'
+                : editingEnrollmentId
+                  ? 'Simpan Perubahan'
+                  : isSupabaseMode
+                    ? 'Buat Akun & Daftarkan'
+                    : 'Simpan Peserta'}
             </button>
           </div>
         </form>
@@ -547,13 +673,26 @@ export const PesertaPage: React.FC<PesertaPageProps> = ({
                       )}
                     </td>
                     <td className="px-5 py-3.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => onSelectEnrollment(enr.id)}
-                        className="font-medium text-[#1D4ED8] hover:underline"
-                      >
-                        Buka Profil
-                      </button>
+                      <div className="flex justify-end gap-3">
+                        {canCreateParticipant && (
+                          <button
+                            type="button"
+                            onClick={() => handleEdit(enr)}
+                            aria-label={`Ubah data ${enr.participantName}`}
+                            className="inline-flex items-center gap-1 font-medium text-[#1D4ED8] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            Ubah
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => onSelectEnrollment(enr.id)}
+                          className="font-medium text-[#1D4ED8] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
+                        >
+                          Buka Profil
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
