@@ -233,7 +233,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     SIPKL
                   </span>
                   <span className="hidden text-[15.5px] font-bold tracking-tight text-white sm:inline-block">
-                    Kominfo
+                    KOMINFO
                   </span>
                 </div>
               </div>
